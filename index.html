@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pencarian AHSP &amp; HSPK</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --text: #1c2230;
+    --muted: #667085;
+    --line: #dfe3ea;
+    --accent: #1f6feb;
+    --on-accent: #ffffff;
+    --ahsp-bg: #e8f0ff;
+    --ahsp-fg: #1f4fa3;
+    --hspk-bg: #e7f7ee;
+    --hspk-fg: #17693a;
+    --mark: #fff1a8;
+    --check: #fffaf0;
+    --pre-bg: #f9fafc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11141a;
+      --card: #1a1f28;
+      --text: #e5e8ee;
+      --muted: #9ca6b5;
+      --line: #2b323e;
+      --accent: #6ea8ff;
+      --on-accent: #0c1626;
+      --ahsp-bg: #1c2b46;
+      --ahsp-fg: #a9ccff;
+      --hspk-bg: #1a3327;
+      --hspk-fg: #94e2b3;
+      --mark: #5b4c00;
+      --check: #2a2618;
+      --pre-bg: #141820;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #11141a;
+    --card: #1a1f28;
+    --text: #e5e8ee;
+    --muted: #9ca6b5;
+    --line: #2b323e;
+    --accent: #6ea8ff;
+    --on-accent: #0c1626;
+    --ahsp-bg: #1c2b46;
+    --ahsp-fg: #a9ccff;
+    --hspk-bg: #1a3327;
+    --hspk-fg: #94e2b3;
+    --mark: #5b4c00;
+    --check: #2a2618;
+    --pre-bg: #141820;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 system-ui, "Segoe UI", Arial, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 16px 10px;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  h1 { font-size: 18px; margin: 0 0 8px; font-weight: 650; }
+  .search {
+    width: 100%;
+    font: inherit;
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
+    outline: none;
+  }
+  .search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .chip {
+    font: inherit; font-size: 13px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .sep { font-size: 13px; color: var(--muted); margin-left: 8px; }
+  .b-lama { background: var(--pre-bg); color: var(--muted); border: 1px solid var(--line); }
+  .chip.ghost { border-style: dashed; color: var(--muted); }
+  .check { font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; margin-left: auto; }
+  main { padding: 16px; }
+  .layout { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 16px; max-width: 1280px; margin: 0 auto; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .meta { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  .results { display: flex; flex-direction: column; gap: 8px; }
+  .item {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0 12px;
+  }
+  .item input { margin: 14px 0 0; width: 17px; height: 17px; flex: none; cursor: pointer; accent-color: var(--accent); }
+  .item .open {
+    flex: 1; min-width: 0; text-align: left; padding: 10px 0;
+    background: none; border: 0; font: inherit; color: inherit; cursor: pointer;
+  }
+  .price { margin-left: auto; font-weight: 650; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .item:hover { border-color: var(--accent); }
+  .item.active { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .item .title { display: block; }
+  .item .top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; font-size: 12px; }
+  .badge { padding: 1px 7px; border-radius: 6px; font-weight: 600; font-size: 11px; letter-spacing: .02em; }
+  .b-AHSP { background: var(--ahsp-bg); color: var(--ahsp-fg); }
+  .b-HSPK { background: var(--hspk-bg); color: var(--hspk-fg); }
+  .b-ASB { background: #fdecc8; color: #7a4b00; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .b-ASB { background: #3d2f12; color: #f3c977; } }
+  :root[data-theme="dark"] .b-ASB { background: #3d2f12; color: #f3c977; }
+  .code { font-family: Consolas, "Courier New", monospace; font-weight: 600; }
+  .unit { color: var(--muted); }
+  .title { font-size: 14px; line-height: 1.4; }
+  mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1px; }
+  .more { margin-top: 6px; }
+  .detail {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    position: sticky; top: 130px;
+    max-height: calc(100vh - 150px);
+    overflow: auto;
+  }
+  @media (max-width: 860px) { .detail { position: static; max-height: none; } }
+  .detail h2 { font-size: 16px; margin: 6px 0 4px; line-height: 1.35; }
+  .detail .sub { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  .btn {
+    font: inherit; font-size: 13px;
+    padding: 5px 11px; border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--card); color: var(--text); cursor: pointer;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn:focus-visible, .chip:focus-visible, .open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .scroll { overflow-x: auto; margin-top: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--pre-bg); font-size: 12px; white-space: nowrap; }
+  td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.c { text-align: center; white-space: nowrap; }
+  tr.head td, tr.sum td { font-weight: 600; }
+  tr.head td { background: var(--pre-bg); }
+  tr.sum.s td.lbl { text-align: right; }
+  tr.f td { background: var(--ahsp-bg); }
+  tr.check-row td { background: var(--check); }
+  .src { color: var(--muted); font-size: 11.5px; line-height: 1.35; margin-top: 2px; }
+  .src a { color: var(--accent); }
+  td.tk { text-align: right; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+  td.tk.on { color: var(--text); }
+  .tkdn { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--hspk-bg); color: var(--text); font-size: 13px; }
+  .tkdn b { color: var(--hspk-fg); }
+  .tkdn .src { margin-top: 4px; }
+  .sert { margin-top: 6px; }
+  .sert a { color: var(--accent); }
+  .sert summary { cursor: pointer; color: var(--accent); font-size: 12.5px; }
+  .sert table { font-size: 12px; margin-top: 4px; background: var(--card); }
+  .price.part { font-weight: 400; color: var(--muted); }
+  .warn { margin-top: 10px; padding: 8px 12px; border-radius: 8px; border: 1px solid #d9822b; font-size: 13px; }
+  .notes { margin-top: 10px; color: var(--muted); font-size: 12.5px; }
+  .tray {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 10;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+    background: var(--card); border: 1px solid var(--accent); border-radius: 12px;
+    padding: 10px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.22); max-width: calc(100vw - 32px);
+  }
+  .tray[hidden] { display: none; }
+  body.has-tray { padding-bottom: 90px; }
+  .fix { max-width: 1280px; margin: 0 auto 12px; font-size: 14px; }
+  .fix button { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .empty { color: var(--muted); padding: 24px 4px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 10px; }
+  .tabs button {
+    font: inherit; font-weight: 600; background: none; border: 0; border-bottom: 3px solid transparent;
+    color: var(--muted); padding: 4px 0; cursor: pointer;
+  }
+  .tabs button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); }
+  .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .prices { max-width: 1280px; margin: 0 auto; }
+  .prices table { background: var(--card); }
+  .prices td.h { text-align: right; white-space: nowrap; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .prices td.k { white-space: nowrap; }
+  @media (min-width: 861px) { .prices td.src { width: 250px; min-width: 250px; } }
+  .uses { color: var(--muted); font-size: 11.5px; line-height: 1.4; margin-top: 3px; }
+  .uses ul { margin: 2px 0 0; padding-left: 16px; }
+  .uses.comp { font-size: 13px; margin: 0 0 10px; padding: 8px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+  .uses a { color: var(--accent); }
+  .uses button { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .prices .badge { background: var(--pre-bg); border: 1px solid var(--line); }
+  .prices .b-upah { background: var(--hspk-bg); color: var(--hspk-fg); }
+  .prices .b-sewa, .prices .b-beli { background: var(--ahsp-bg); color: var(--ahsp-fg); }
+  .item .addrab { flex: none; margin: 10px 0; font-size: 12px; padding: 3px 8px; white-space: nowrap; }
+  .item .addrab.done { border-color: var(--hspk-fg); color: var(--hspk-fg); }
+  .toast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 20; background: var(--text); color: var(--bg);
+    padding: 8px 14px; border-radius: 8px; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.25); max-width: calc(100vw - 32px); }
+  .rab { max-width: 1280px; margin: 0 auto; }
+  .rab input[type="text"], .rab input[type="search"], .rab select { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line);
+    border-radius: 7px; background: var(--card); color: var(--text); }
+  .rab input:focus, .rab select:focus { outline: none; border-color: var(--accent); }
+  .rabbar, .rabinfo, .sechead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .rabbar label, .rabinfo label { font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .rabinfo { margin: 10px 0; }
+  .rabinfo input { width: 260px; } .rabinfo input.short { width: 70px; }
+  .grow { flex: 1; }
+  .rabadd { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; }
+  .rabadd label { display: block; font-size: 13px; color: var(--muted); }
+  .rabadd input { display: block; width: 100%; margin-top: 6px; box-sizing: border-box; }
+  .rabfind { display: flex; flex-direction: column; max-height: 320px; overflow: auto; }
+  .rabfind button { font: inherit; font-size: 13px; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line);
+    color: var(--text); padding: 6px 4px; cursor: pointer; }
+  .rabfind button:hover, .rabfind button:focus-visible { background: var(--ahsp-bg); outline: none; }
+  .rabsec { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .rabsec.on { border-color: var(--accent); }
+  .rabsec .rom { font-weight: 700; min-width: 24px; }
+  .rabsec .secname { font-weight: 650; flex: 0 1 420px; min-width: 180px; }
+  .rabsec .tag { font-size: 12px; color: var(--accent); }
+  .rabnone { color: var(--muted); font-size: 13px; padding: 8px 2px 2px; }
+  .btn.icon { padding: 2px 7px; font-size: 12px; }
+  .rabt td.vol { width: 110px; }
+  .rabt td.vol input { width: 96px; text-align: right; }
+  .rabt td.vol input.bad { border-color: #d92d20; }
+  .rabt td.act { white-space: nowrap; }
+  .rabt td.act select { font-size: 12px; padding: 2px 4px; max-width: 90px; }
+  .rabt a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+  .rabsum { max-width: 560px; margin: 16px 0 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .rabsum table { font-size: 14px; }
+  .rabsum td.n { font-variant-numeric: tabular-nums; }
+  .rabsum tr.f td { background: var(--ahsp-bg); font-size: 15px; }
+  .rabsum input.pct { width: 52px; text-align: right; }
+  .rabsum .terb { font-size: 12.5px; color: var(--muted); }
+  .rabempty { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; max-width: 720px; }
+  .note {
+    max-width: 1280px; margin: 16px auto 0;
+    color: var(--muted); font-size: 12.5px;
+    padding: 0 16px 24px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Pencarian AHSP &amp; HSPK &mdash; Kab. Bandung TA 2027</h1>
+    <div class="tabs" id="tabs">
+      <button type="button" data-mode="kerja" aria-pressed="true">Pekerjaan (AHSP &amp; HSPK)</button>
+      <button type="button" data-mode="harga" aria-pressed="false">Harga bahan, alat &amp; upah</button>
+      <button type="button" data-mode="rab" aria-pressed="false">RAB / Estimasi biaya<span id="rabCount"></span></button>
+    </div>
+    <input id="q" class="search" type="search" autocomplete="off" spellcheck="false"
+           placeholder="Cari pekerjaan, mis. plafon, galian, beton, cat, 3.5.2 ...  (tekan / untuk fokus)">
+    <div class="row" id="chips"></div>
+    <div class="row" id="filters">
+      <button class="chip" data-src="ALL" aria-pressed="true">Semua</button>
+      <button class="chip" data-src="AHSP" aria-pressed="false">AHSP</button>
+      <button class="chip" data-src="HSPK" aria-pressed="false">HSPK</button>
+      <button class="chip" data-src="ASB" aria-pressed="false" title="Analisis Standar Belanja konstruksi (Lampiran II Perbup)">ASB</button>
+      <span class="sep">Edisi:</span>
+      <button class="chip" data-ed="2027" aria-pressed="true" title="AHSP SE DJBK 47/2026, HSPK Perbup 33/2026">TA 2027</button>
+      <button class="chip" data-ed="2026" aria-pressed="false" title="AHSP SE DJBK 182/2025, HSPK Perbup 327/2025 (hanya analisis yang diubah)">TA 2026</button>
+      <button class="chip" data-ed="ALL" aria-pressed="false">Semua edisi</button>
+      <label class="check">
+        <input id="deep" type="checkbox"> cari juga di isi analisis
+      </label>
+    </div>
+    <div class="row" id="priceFilters" hidden>
+      <button class="chip" type="button" data-cat="" aria-pressed="true">Semua</button>
+      <button class="chip" type="button" data-cat="bahan" aria-pressed="false">Bahan</button>
+      <button class="chip" type="button" data-cat="alat" aria-pressed="false">Alat</button>
+      <button class="chip" type="button" data-cat="upah" aria-pressed="false">Upah pekerja</button>
+      <button class="chip" type="button" data-cat="lain" aria-pressed="false">Barang lain</button>
+      <button class="chip" type="button" data-cat="extra" aria-pressed="false">Tambahan di luar Perbup</button>
+      <label class="check">
+        <input id="outside" type="checkbox"> tampilkan juga harga TA 2026 dan daerah lain
+      </label>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="fix" id="fix" role="status" hidden></div>
+  <div class="prices" id="prices" hidden>
+    <div class="meta" id="priceCount"></div>
+    <div id="priceUses"></div>
+    <div id="priceTable"></div>
+    <div id="priceMore"></div>
+  </div>
+  <div class="rab" id="rab" hidden></div>
+  <div class="layout" id="jobs">
+    <section>
+      <div class="meta" id="count"></div>
+      <div class="results" id="results"></div>
+      <div id="more"></div>
+    </section>
+    <section>
+      <div class="detail" id="detail">
+        <div class="empty">Pilih salah satu hasil untuk melihat rincian AHSP/HSPK-nya.</div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="note">
+  TKDN adalah perkiraan: upah 100%, bahan memakai nilai tengah produk bersertifikat di daftar P3DN Kemenperin, peralatan
+  dan bahan tanpa data dihitung 0. Data disalin dari tabel di PDF. Cek ulang ke halaman yang ditunjukkan sebelum dipakai untuk RAB.
+  SE DJBK hanya memuat koefisien; harga AHSP diisi dari Perbup Bandung 33/2026 dan 32/2026 (TA 2027), dan bila tidak ada
+  dari standar harga Karawang, Salatiga, LPSE Prov. NTB, atau Banyumas. Harga toko online hanya pembanding dan tidak dipakai
+  di AHSP. Baris berlatar kuning perlu diperiksa: harganya padanan, dari luar daerah,
+  janggal, atau belum ada.
+</div>
+
+<div class="tray" id="tray" hidden>
+  <b id="trayCount"></b>
+  <button class="btn main" type="button" data-export="xlsx">Excel</button>
+  <button class="btn main" type="button" data-export="pdf">PDF</button>
+  <button class="btn" type="button" id="trayRab">Masukkan ke RAB</button>
+  <button class="btn" type="button" id="trayShow">Lihat daftar</button>
+  <button class="btn" type="button" id="trayClear">Kosongkan</button>
+</div>
+
+<script src="data.js"></script>
+<script src="harga.js"></script>
+<script src="lib/exceljs.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
+<script src="export.js"></script>
+<script src="rab.js"></script>
+<script src="koreksi.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var DATA = Array.isArray(window.AHSP_DATA) ? window.AHSP_DATA : [];
+  var SRC_FILE = window.AHSP_FILES || {};
+  var BY_ID = {};
+  var PAGE_SIZE = 60;
+  var QUICK = ["plafon", "plafon gypsum", "plafon akustik", "rangka plafon", "galian", "beton", "sitemix", "bekisting", "cat", "pondasi", "pasangan bata"];
+
+  // Sinonim: kata yang dicari dianggap sama dengan salah satu varian ini
+  var SYN_GROUPS = [
+    ["plafon", "plafond", "langit langit", "langit-langit"],
+    ["gypsum", "gipsum"],
+    ["pondasi", "fondasi"],
+    ["onduline", "ondulin", "onduline"],
+    ["onduvilla", "onduvila", "ondulifa", "ondufila", "ondulivla"],
+    ["perancah", "steger", "stegger", "steiger", "stager", "andang"],
+    ["keramik", "kramik"],
+    ["aluminium", "alumunium", "allumunium", "alluminium", "aluminum"],
+    ["kloset", "closet"],
+    ["kran", "keran"],
+    ["truk", "truck"],
+    ["multiplek", "multipleks", "multiplex", "triplek", "tripleks", "plywood"],
+    ["excavator", "ekskavator", "eskavator"],
+    ["genset", "generator set", "generating set"],
+    ["molen", "concrete mixer", "beton mixer"],
+    ["rockwool", "rockwall", "rockwol", "rock wool"],
+    ["glasswool", "glaswool", "glass wool"],
+    ["grouting", "grout"],
+    ["polycarbonate", "polikarbonat", "policarbonate", "polycarbonat"],
+    ["angkur", "anchor", "angkor"],
+    ["silikon", "silicone", "silicon"]
+  ];
+
+  function norm(s) {
+    return String(s || "")
+      .toLowerCase()
+      .replace(/¹/g, "1").replace(/²/g, "2").replace(/³/g, "3")
+      .replace(/[-–—]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function variantsFor(token) {
+    for (var i = 0; i < SYN_GROUPS.length; i++) {
+      if (SYN_GROUPS[i].indexOf(token) !== -1) return SYN_GROUPS[i].map(norm);
+    }
+    return [token];
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+  // Urutan kode natural: 3.5.2 < 3.5.10
+  function codeCmp(a, b) {
+    var pa = a.split("."), pb = b.split(".");
+    for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
+      var x = parseInt(pa[i], 10), y = parseInt(pb[i], 10);
+      if (isNaN(x)) x = -1;
+      if (isNaN(y)) y = -1;
+      if (x !== y) return x - y;
+    }
+    return 0;
+  }
+
+  // Setara mutu K (kubus) dari f'c (silinder): f'c = 0,083 x K, ke kelas terdekat
+  var MUTU_K = { 7.5: 100, 10: 125, 15: 175, 17: 200, 20: 225, 21: 250, 25: 300, 28: 325, 30: 350, 31: 375, 35: 400 };
+
+  // Siapkan indeks sekali
+  DATA.forEach(function (e) {
+    BY_ID[e.id] = e;
+    e._title = norm(e.title);
+    // Istilah lapangan untuk pekerjaan beton: site mix = dicampur di lokasi dengan molen (semi mekanis), mutu K dari f'c
+    var fc = /^2\.2\.1\.[456]\./.test(e.code) && /f.?c\s+([\d.,]+)\s*mpa/i.exec(e.title);
+    var site = /^2\.2\.1\.5\./.test(e.code), k = fc && MUTU_K[parseFloat(fc[1].replace(",", "."))];
+    e._label = (site ? ["site mix"] : []).concat(k ? ["\u2248 K " + k] : []).join(" \u00b7 ");
+    e._alias = (site ? "sitemix site mix molen campur di tempat lokasi" : "") + (k ? " k" + k : "") +
+      (/aspal\/bitumen|atap bitumen|genteng aspal/i.test(e.title) ? " onduline onduvilla" : "");
+    e._meta = norm(e.code + " " + (e.unit || "") + " " + e.src_label + " " + e.group + " " + e._alias + asbMeta(e));
+    e._text = norm(e.rows.map(function (r) { return r.t === "item" ? r.u + " " + r.kode : r.t === "head" ? r.u : ""; }).join(" "));
+  });
+
+  var state = { query: "", src: "ALL", ed: "2027", deep: false, shown: PAGE_SIZE, activeId: null };
+  function edOf(e) { return e.ed || "2027"; }
+  function edOk(e) { return state.ed === "ALL" || edOf(e) === state.ed; }
+  // Lencana sumber; edisi lama diberi tahun dokumennya
+  function badge(e) {
+    var old = edOf(e) === "2026";
+    return '<span class="badge b-' + e.src + '">' + e.src + '</span>' +
+      (old ? '<span class="badge b-lama" title="' + escapeHtml(e.src_label) + '">' + (e.src === "AHSP" ? "SE 182/2025" : "Perbup 327/2025") + '</span>' : '');
+  }
+  // ASB: kata "asb" dan nama dinas ikut bisa dicari
+  function asbMeta(e) {
+    return e.src === "ASB" ? " asb analisis standar belanja " + (e.desc || "") : "";
+  }
+  var picked = []; // id pekerjaan yang dicentang, urut sesuai pencentangan
+  try {
+    picked = JSON.parse(localStorage.getItem("ahsp-pilihan") || "[]").filter(function (id) { return BY_ID[id]; });
+  } catch (err) { picked = []; }
+
+  function rp(v) {
+    return v === null || v === undefined ? ""
+      : v.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  var $q = document.getElementById("q");
+  var $results = document.getElementById("results");
+  var $count = document.getElementById("count");
+  var $more = document.getElementById("more");
+  var $detail = document.getElementById("detail");
+  var $deep = document.getElementById("deep");
+  var $chips = document.getElementById("chips");
+
+  // Chip contoh
+  function drawQuick(words) { $chips.innerHTML = ""; words.forEach(function (w) {
+    var b = document.createElement("button");
+    b.className = "chip ghost";
+    b.type = "button";
+    b.textContent = w;
+    b.addEventListener("click", function () { $q.value = w; state.shown = PAGE_SIZE; run(); $q.focus(); });
+    $chips.appendChild(b);
+  }); }
+
+  function gabungK(s) { return s.replace(/\bk (\d{3})\b/g, "k$1"); } // "K-225", "K 225" -> "k225"
+
+  function parseQuery(raw) {
+    var toks = gabungK(norm(raw)).split(" ").filter(Boolean);
+    return toks.map(variantsFor);
+  }
+
+  function search(groups) {
+    var out = [];
+    for (var i = 0; i < DATA.length; i++) {
+      var e = DATA[i];
+      if (state.src !== "ALL" && (e.src !== state.src || e.ext) || !edOk(e)) continue;
+      var score = 0, ok = true;
+      for (var g = 0; g < groups.length && ok; g++) {
+        var vs = groups[g], hit = 0;
+        for (var v = 0; v < vs.length; v++) {
+          if (e._title.indexOf(vs[v]) !== -1) { hit = 3; break; }
+          if (e._meta.indexOf(vs[v]) !== -1) { hit = Math.max(hit, 2); }
+        }
+        if (!hit && state.deep) {
+          for (var w = 0; w < vs.length; w++) {
+            if (e._text.indexOf(vs[w]) !== -1) { hit = 1; break; }
+          }
+        }
+        if (!hit) ok = false; else score += hit;
+      }
+      if (ok) out.push({ e: e, score: score });
+    }
+    out.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      if (a.e.src !== b.e.src) return a.e.src < b.e.src ? -1 : 1;
+      return codeCmp(a.e.code, b.e.code);
+    });
+    return out.map(function (r) { return r.e; });
+  }
+
+  // ---------- koreksi salah ketik (koreksi.js)
+  var $fix = document.getElementById("fix"), kamusKata = {};
+  function getKamus(mode) {
+    if (!kamusKata[mode]) {
+      kamusKata[mode] = Koreksi.kamus((mode === "harga"
+        ? PRICES.map(function (p) { return [p._n + " " + p._g, p.cat === "lain" ? 0.2 : 1]; })
+        : DATA.map(function (e) { return [e._title + " " + e._alias, 1]; })
+      ).concat(SYN_GROUPS.map(function (g) { return [g.join(" "), 0.5]; })));
+    }
+    return kamusKata[mode];
+  }
+
+  function baku(w) {
+    for (var i = 0; i < SYN_GROUPS.length; i++) if (SYN_GROUPS[i].indexOf(w) !== -1) return SYN_GROUPS[i][0];
+    return w;
+  }
+
+  // Dipanggil hanya bila pencarian kosong. Kata yang muncul minimal 3 kali di salah satu tab dianggap sudah benar
+  // (data PDF sendiri memuat beberapa salah ketik).
+  function koreksi(words, jumlah) {
+    function dikenal(k) {
+      return Math.max(getKamus("harga")[k] || 0, getKamus("kerja")[k] || 0) >= 3 || variantsFor(k).length > 1;
+    }
+    var truk = words.join(" ").replace(/\b(dam|dum|dump) ?tr[ua](c|k|ck)\b/, "dump truck").split(" ");
+    var res = truk.join(" ") !== words.join(" ") && jumlah(truk) ? { kata: truk, lain: [] }
+      : Koreksi.perbaiki(words, getKamus(pstate.mode), function (k) { return dikenal(k) || jumlah([k]) >= 3; }, jumlah, baku) ||
+        Koreksi.perbaiki(words, getKamus(pstate.mode), dikenal, jumlah, baku); // "sement" cocok sebagian dengan "sementara"
+    if (!res) return null;
+    $fix.innerHTML = 'Menampilkan hasil untuk <b>' + escapeHtml(res.kata.join(" ")) + '</b>, bukan \u201c' + escapeHtml($q.value.trim()) + '\u201d.' +
+      (res.lain.length ? ' Atau maksudnya: ' + res.lain.map(function (w) { return '<button type="button">' + escapeHtml(w) + '</button>'; }).join(", ") : '');
+    $fix.hidden = false;
+    return res.kata;
+  }
+  // Hasil kosong di edisi terpilih tetapi ada di edisi lain
+  function hintEd(groups) {
+    if (state.ed === "ALL" || !groups.length) return false;
+    var ed = state.ed; state.ed = "ALL";
+    var n = search(groups).length; state.ed = ed;
+    if (!n) return false;
+    $fix.innerHTML = 'Ada ' + n + ' pekerjaan di edisi lain: <button type="button" data-ed="ALL">tampilkan semua edisi</button>.';
+    $fix.hidden = false;
+    return true;
+  }
+
+  // Hasil kosong di satu tab tetapi ada di tab lain
+  function hintOther(raw) {
+    var mode = pstate.mode === "harga" ? "kerja" : "harga", n, src = state.src, cat = pstate.cat;
+    state.src = "ALL"; pstate.cat = "";
+    n = !raw ? 0 : mode === "kerja" ? search(parseQuery(raw)).length : searchPrices(normPrice(raw).split(" ").map(variantsFor), true).length;
+    state.src = src; pstate.cat = cat;
+    if (!n) return;
+    $fix.innerHTML = 'Ada ' + n + (mode === "kerja" ? " pekerjaan" : " harga") + ' untuk <b>' + escapeHtml(raw) + '</b> di tab lain: ' +
+      '<button type="button" data-mode="' + mode + '">buka tab ' + (mode === "kerja" ? "Pekerjaan" : "Harga") + '</button>.';
+    $fix.hidden = false;
+  }
+  $fix.addEventListener("click", function (ev) {
+    if (ev.target.tagName !== "BUTTON") return;
+    if (ev.target.getAttribute("data-ed")) { document.querySelector('#filters [data-ed="ALL"]').click(); return; }
+    var mode = ev.target.getAttribute("data-mode");
+    if (mode) {
+      if (mode === "kerja") document.querySelector('#filters [data-src="ALL"]').click(); else document.querySelector('#priceFilters [data-cat=""]').click();
+      document.querySelector('#tabs [data-mode="' + mode + '"]').click();
+      return;
+    }
+    $q.value = ev.target.textContent; state.shown = PAGE_SIZE; run(); $q.focus();
+  });
+
+  function highlight(title, groups) {
+    var terms = [];
+    groups.forEach(function (vs) { vs.forEach(function (v) { if (v) terms.push(v); }); });
+    var html = escapeHtml(title);
+    if (!terms.length) return html;
+    terms.sort(function (a, b) { return b.length - a.length; });
+    // Spasi pada istilah boleh cocok dengan spasi atau tanda hubung di judul asli
+    var pattern = terms.map(function (t) {
+      return escapeRe(t).replace(/ /g, "[\\s\\-]+");
+    }).join("|");
+    try {
+      return escapeHtml(title).replace(new RegExp("(" + pattern + ")", "ig"), "<mark>$1</mark>");
+    } catch (err) { return html; }
+  }
+
+  function renderList(list, groups) {
+    var show = list.slice(0, state.shown);
+    $count.textContent = list.length
+      ? list.length + " hasil" + (state.query ? " untuk “" + state.query + "”" : "")
+      : "";
+    if (!list.length) {
+      $results.innerHTML = '<div class="empty">Tidak ada hasil' +
+        (state.query ? ' untuk “' + escapeHtml(state.query) + '”' : '') +
+        '. Coba kata lain, misalnya <b>plafon</b>, <b>galian</b>, atau <b>beton</b>.</div>';
+      $more.innerHTML = "";
+      return;
+    }
+    $results.innerHTML = show.map(function (e) {
+      return '<div class="item' + (e.id === state.activeId ? ' active' : '') + '" data-id="' + escapeHtml(e.id) + '">' +
+        '<input type="checkbox" aria-label="Pilih ' + escapeHtml(e.code) + '"' + (picked.indexOf(e.id) !== -1 ? " checked" : "") + '>' +
+        '<button type="button" class="open">' +
+        '<span class="top">' + badge(e) +
+        '<span class="code">' + escapeHtml(e.code) + '</span>' +
+        (e.unit ? '<span class="unit">per ' + escapeHtml(e.unit) + '</span>' : '') +
+        (e._label ? '<span class="unit">' + escapeHtml(e._label) + '</span>' : '') +
+        (e.ext ? '<span class="unit">' + escapeHtml(e.src_label) + '</span>' : '<span class="unit">hal. PDF ' + e.page + '</span>') +
+        (e.price ? '<span class="price">Rp ' + e.price.toLocaleString("id-ID") + '</span>' :
+          e.lack ? '<span class="price part">harga belum lengkap</span>' : '') +
+        (e.tkdn !== null && e.tkdn !== undefined && !e.lack ? '<span class="unit" title="Perkiraan TKDN (batas bawah)">TKDN ' + pct(e.tkdn, 0) + '</span>' : '') +
+        '</span>' +
+        '<span class="title">' + highlight(e.title, groups) + '</span>' +
+        '</button><button type="button" class="btn addrab" title="Tambahkan ke RAB proyek yang sedang dibuka">+ RAB</button></div>';
+    }).join("");
+    if (list.length > show.length) {
+      $more.innerHTML = '<button class="btn more" id="moreBtn">Tampilkan ' +
+        Math.min(PAGE_SIZE, list.length - show.length) + ' lagi (' + (list.length - show.length) + ' tersisa)</button>';
+      document.getElementById("moreBtn").addEventListener("click", function () {
+        state.shown += PAGE_SIZE; renderList(list, groups);
+      });
+    } else {
+      $more.innerHTML = "";
+    }
+  }
+
+  // ---------- TKDN (tkdn.py, ambil_tkdn.py)
+  var TKDN = window.AHSP_TKDN || [], SERT = window.AHSP_TKDN_SERT || [];
+  // Daftar sertifikat TKDN berlaku untuk satu jenis bahan (dari tkdn_sertifikat.csv)
+  function sertHtml(i) {
+    var list = SERT[i] || [], m = TKDN[i];
+    if (!list.length) return "";
+    var num = function (v) { return v === null || v === undefined ? "\u2013" : pct(v, 2); };
+    return '<details class="sert"><summary>Sertifikat TKDN ' + escapeHtml(m[0]) + ' (' + list.length + ' berlaku)</summary>' +
+      '<div class="scroll"><table><thead><tr><th>Perusahaan</th><th>Produk / merek / tipe</th><th>TKDN</th><th>BMP</th>' +
+      '<th>TKDN+BMP</th><th>Berlaku s.d.</th><th>LVI</th></tr></thead><tbody>' +
+      list.map(function (c) {
+        return '<tr><td><a href="' + escapeHtml(c[11]) + '" target="_blank" rel="noopener noreferrer" title="Buka di situs P3DN Kemenperin (ID ' +
+          escapeHtml(c[0]) + ')">' + escapeHtml(c[1]) + '</a></td><td>' + escapeHtml([c[2], c[3], c[4]].filter(function (x) { return x && x !== "-"; }).join(" \u00b7 ")) +
+          '</td><td class="n">' + num(c[5]) + '</td><td class="n">' + num(c[6]) + '</td><td class="n"><b>' + num(c[7]) + '</b></td><td class="k">' +
+          escapeHtml(c[8]) + '</td><td>' + escapeHtml(c[9]) + '</td></tr>';
+      }).join("") + '</tbody></table></div><div class="src">Sumber: tkdn.kemenperin.go.id/sertifikat, status berlaku, dicek ' +
+      escapeHtml(list[0][12]) + '. Nomor sertifikat tidak ditampilkan di data publik situs itu; cek lembar sertifikat lewat tautan perusahaan. ' +
+      'Syarat pengadaan: TKDN \u2265 25% dan TKDN + BMP \u2265 40%.</div></details>';
+  }
+  function pct(v, d) { return v.toLocaleString("id-ID", { maximumFractionDigits: d === undefined ? 1 : d }) + "%"; }
+  function tkdnSource(tk, tks) {
+    if (tks === -1) return "Upah tenaga kerja dalam negeri: 100%";
+    if (tks === -2) return "TKDN hasil hitung pekerjaan HSPK ini";
+    var m = TKDN[tks];
+    if (tk === null || tk === undefined || !m) return "Belum ada data TKDN; dihitung 0%";
+    return m[0] + ": nilai tengah " + m[4] + " produk dari " + m[5] + " perusahaan (rentang " + pct(m[2]) + " \u2013 " +
+      pct(m[3]) + "), inventarisasi P3DN Kemenperin, dicek " + m[7] +
+      ((SERT[tks] || []).length ? "; " + SERT[tks].length + " sertifikat berlaku (lihat rincian pekerjaan)" : "");
+  }
+  function tkdnCell(r) {
+    var has = r.tk !== null && r.tk !== undefined;
+    return '<td class="tk' + (has ? ' on' : '') + '" title="' + escapeHtml(tkdnSource(r.tk, r.tks)) + '">' +
+      (has ? pct(r.tk) : "\u2013") + '</td>';
+  }
+  function tkdnBox(e) {
+    if (e.tkdn === null || e.tkdn === undefined) return "";
+    var used = {}, list = [];
+    e.rows.forEach(function (r) {
+      if (r.t === "item" && typeof r.tks === "number" && r.tks >= 0 && !used[r.tks]) { used[r.tks] = 1; list.push(TKDN[r.tks]); }
+    });
+    return '<div class="tkdn">Perkiraan TKDN: <b>' + pct(e.tkdn) + '</b>' + (e.lack ? ' (harga belum lengkap)' : '') +
+      '. Data TKDN ada untuk ' + pct(e.tkdn_c, 0) + (e.src === "ASB" ? ' nilai komponen; ' : ' nilai A+B+C; ') +
+      (e.tkdn_c < 99.95 ? 'sisanya (peralatan dan bahan tanpa data) dihitung 0, jadi ini batas bawah.' : 'semua komponen punya data.') +
+      '<div class="src">Upah 100%. Bahan: nilai tengah TKDN produk bersertifikat yang masih berlaku di daftar inventarisasi P3DN Kemenperin' +
+      (list.length ? ' (' + list.map(function (m) { return '<a href="' + escapeHtml(m[6]) + '" target="_blank" rel="noopener noreferrer">' +
+        escapeHtml(m[0]) + ' ' + pct(m[1]) + '</a>'; }).join(", ") + ')' : '') +
+      '. Untuk dokumen pengadaan pakai TKDN dari sertifikat produk yang dipakai. Biaya umum dan keuntungan tidak dihitung.</div>' +
+      list.map(function (m) { return sertHtml(TKDN.indexOf(m)); }).join("") + '</div>';
+  }
+
+  function tableHtml(e) {
+    var body = e.rows.map(function (r) {
+      if (r.t === "head") {
+        return '<tr class="head"><td class="c">' + escapeHtml(r.no) + '</td><td colspan="7">' + escapeHtml(r.u) + '</td></tr>';
+      }
+      if (r.t === "sum") {
+        var k = AHSPExport.sumKind(r);
+        return '<tr class="sum ' + k.toLowerCase() + '"><td class="c">' + escapeHtml(r.no) + '</td><td class="lbl" colspan="5">' +
+          escapeHtml(r.u) + (r.pct ? ' (' + escapeHtml(r.pct) + ')' : '') + '</td><td class="n">' + rp(r.j) + '</td>' +
+          (k === "D" && e.tkdn !== null && e.tkdn !== undefined ? '<td class="tk on" title="Perkiraan TKDN pekerjaan (batas bawah)"><b>' +
+            pct(e.tkdn) + '</b></td>' : '<td></td>') + '</tr>';
+      }
+      var src = AHSPExport.priceSource(e, r), check = e.src === "AHSP" && (!r.p || r.q > 1 || r.p.x);
+      return '<tr' + (check ? ' class="check-row"' : '') + ' title="' + escapeHtml(src) + '"><td class="c">' + escapeHtml(r.no) + '</td><td>' +
+        escapeHtml(r.u) + (check ? '<div class="src">' + escapeHtml(src) + '</div>' : '') + '</td><td class="c">' + escapeHtml(r.kode) +
+        '</td><td class="c">' + escapeHtml(r.s) + '</td><td class="n">' + escapeHtml(r.k) + '</td><td class="n">' + rp(r.h) +
+        '</td><td class="n">' + rp(r.j) + '</td>' + tkdnCell(r) + '</tr>';
+    }).join("");
+    return '<div class="scroll"><table><thead><tr><th>No</th><th>Uraian</th><th>Kode</th><th>Satuan</th><th>Koefisien</th>' +
+      '<th>Harga Satuan (Rp)</th><th>Jumlah (Rp)</th><th title="Tingkat Komponen Dalam Negeri">TKDN</th></tr></thead><tbody>' +
+      body + '</tbody></table></div>' + tkdnBox(e);
+  }
+
+  function showDetail(id) {
+    var e = BY_ID[id];
+    if (!e) { $detail.innerHTML = '<div class="empty">Entri tidak ditemukan.</div>'; return; }
+    state.activeId = id;
+    $detail.innerHTML =
+      badge(e) +
+      '<h2><span class="code">' + escapeHtml(e.code) + '</span> &middot; ' + escapeHtml(e.title) + '</h2>' +
+      '<div class="sub">' + (e.group ? escapeHtml(e.group) + '<br>' : '') + (e.unit ? 'Satuan ' + escapeHtml(e.unit) + ' &middot; ' : '') +
+      (e.ext ? 'Sumber: ' + escapeHtml(e.src_label) : 'hal. ' + e.page + ' di ' + escapeHtml(SRC_FILE[e.fk || e.src] || e.src_label)) + '</div>' +
+      '<div class="row">' +
+        '<button class="btn main" type="button" data-export="xlsx">Unduh Excel</button>' +
+        '<button class="btn main" type="button" data-export="pdf">Unduh PDF</button>' +
+        '<button class="btn" type="button" data-addrab="' + escapeHtml(e.id) + '">+ Tambah ke RAB</button>' +
+      '</div>' +
+      e.warn.map(function (w) { return '<div class="warn"><b>Perhatian:</b> ' + escapeHtml(w) + '</div>'; }).join("") +
+      tableHtml(e) +
+      (e.notes.length ? '<div class="notes">' + escapeHtml(e.notes.join(" ")) + '</div>' : '');
+    $detail.scrollTop = 0;
+    var items = $results.querySelectorAll(".item");
+    for (var k = 0; k < items.length; k++) {
+      items[k].classList.toggle("active", items[k].getAttribute("data-id") === id);
+    }
+  }
+
+  // ---------- pilihan & ekspor
+  function renderTray() {
+    document.getElementById("tray").hidden = !picked.length;
+    document.body.classList.toggle("has-tray", !!picked.length);
+    document.getElementById("trayCount").textContent = picked.length + " pekerjaan dipilih";
+    try { localStorage.setItem("ahsp-pilihan", JSON.stringify(picked)); } catch (err) { /* tidak wajib tersimpan */ }
+  }
+
+  function doExport(btn, ids) {
+    var list = ids.map(function (id) { return BY_ID[id]; }).filter(Boolean), label = btn.textContent;
+    if (!list.length) return;
+    btn.disabled = true; btn.textContent = "Membuat\u2026";
+    setTimeout(function () { // beri waktu tombol tergambar ulang
+      Promise.resolve().then(function () {
+        return btn.getAttribute("data-export") === "pdf" ? AHSPExport.toPdf(list) : AHSPExport.toExcel(list);
+      }).then(function () { btn.textContent = label; }, function (err) {
+        console.error(err);
+        btn.textContent = label;
+        alert("Gagal membuat file: " + err.message);
+      }).then(function () { btn.disabled = false; });
+    }, 30);
+  }
+
+  // ---------- daftar harga bahan, alat, upah
+  var CAT = { bahan: "Bahan", sewa: "Alat \u2013 sewa", beli: "Alat \u2013 beli", upah: "Upah", lain: "Barang lain" };
+  // kata umum yang ikut bisa dicari walau tidak tertulis di nama barang
+  var CAT_WORDS = { bahan: "bahan material", sewa: "sewa alat", beli: "beli alat", upah: "upah", lain: "barang" };
+  var SRC_ORDER = { P32: 0, P33: 0, P326: 1, KRW: 2, SLT: 3, NTB: 4, BMS: 5, TKO: 6 };
+  var SRC_SHORT = { P32: "Bandung, Perbup 32/2026", P33: "Bandung, Perbup 33/2026 (HSPK)",
+    P326: "Bandung TA 2026, Perbup 326/2025", KRW: "Karawang, Perbup 28/2025", BMS: "Banyumas, Perbup 20/2024",
+    SLT: "Salatiga, Perwal 18/2025", NTB: "LPSE Prov. NTB, SHS 2025", TKO: "Toko online" };
+  var QUICK_PRICE = ["semen portland", "besi beton", "multiplek", "alderon", "plafon pvc", "rockwool", "grouting", "hilti", "tukang", "excavator", "dump truck"];
+
+  function normPrice(s) {
+    s = String(s || "").replace(/\s*\u00bd/g, " 1/2").replace(/\s*\u00bc/g, " 1/4").replace(/\s*\u00be/g, " 3/4");
+    return norm(s).replace(/(\d)\s*(inch|inci)\b/g, '$1"').replace(/[\u201c\u201d\u2033]/g, '"').replace(/(\d),(?=\d)/g, "$1.");
+  }
+
+  var PRICES = (window.HARGA_DATA || []).map(function (r, i) {
+    return { i: i, cat: r[0], name: r[1], group: r[2], unit: r[3], price: r[4], src: r[5], page: r[6], note: r[7],
+      tk: r[11] === -1 ? 100 : typeof r[11] === "number" && r[11] >= 0 && TKDN[r[11]] ? TKDN[r[11]][1] : null, tks: r[11],
+      info: r[8] || "", url: /^https:\/\//.test(r[9] || "") ? r[9] : "", extra: !!r[10],
+      _n: normPrice(r[1]), _g: normPrice(r[2] + " " + CAT_WORDS[r[0]]) };
+  });
+  var pstate = { mode: "kerja", cat: "", outside: false, shown: 100 };
+
+  // 4 kata utuh, 3 awal kata, 2 di tengah kata (hanya kata kunci > 3 huruf, agar "cat" tidak kena "educational")
+  function matchLevel(text, term) {
+    var best = 0, at = text.indexOf(term), word = /[a-z]/, dig = /[\d.\/]/;
+    while (at !== -1 && best < 4) {
+      var pre = text.charAt(at - 1), post = text.charAt(at + term.length), first = term.charAt(0), last = term.charAt(term.length - 1);
+      var startOk = !(word.test(first) && word.test(pre)) && !(/\d/.test(first) && dig.test(pre)) &&
+        !(term.indexOf("/") > 0 && /\d $/.test(text.slice(0, at))); // 1/2" bukan 1 1/2"
+      var endOk = !(word.test(last) && word.test(post)) && !(/\d/.test(last) && /^(\d|[.\/]\d)/.test(text.slice(at + term.length)));
+      if (startOk && endOk) best = 4;
+      else if (startOk && !/^\d/.test(term)) best = Math.max(best, 3);
+      else if (term.length > 3 && !/^[\d.]+$/.test(term)) best = Math.max(best, 2);
+      at = text.indexOf(term, at + 1);
+    }
+    return best;
+  }
+
+  // Bawaan: harga Bandung, ditambah barang yang memang tidak ada di Perbup Bandung
+  function isDefault(p) { return !SRC_ORDER[p.src] || p.extra; }
+
+  function searchPrices(groups, all) {
+    var out = [];
+    PRICES.forEach(function (p) {
+      if (!all && !isDefault(p)) return;
+      if (pstate.cat === "extra" ? !p.extra : pstate.cat && pstate.cat !== (p.cat === "sewa" || p.cat === "beli" ? "alat" : p.cat)) return;
+      var score = 0;
+      for (var g = 0; g < groups.length; g++) {
+        var hit = 0;
+        groups[g].forEach(function (v) {
+          hit = Math.max(hit, matchLevel(p._n, v), matchLevel(p._g, v) - 1);
+        });
+        if (!hit) return;
+        score += hit;
+      }
+      if (groups.length && groups[0].some(function (v) { return p._n.indexOf(v) === 0; })) score += 2;
+      if (p._n.length > 60) score -= 2; // nama panjang biasanya paket, bukan bahannya
+      if (p.cat === "lain") score -= 3;
+      if (p.src === "TKO") score -= 4; // harga resmi selalu didahulukan dari harga toko
+      out.push({ p: p, s: score });
+    });
+    return out.sort(function (a, b) {
+      return b.s - a.s || a.p._n.localeCompare(b.p._n, "id", { numeric: true }) ||
+        SRC_ORDER[a.p.src] - SRC_ORDER[b.p.src] || a.p.i - b.p.i;
+    }).map(function (r) { return r.p; });
+  }
+
+  // ---------- bahan, alat, upah ini dipakai di pekerjaan (AHSP/HSPK) apa saja
+  var USES = null, COMP = null, USES_SHOW = 4;
+  function useKey(s) { return normPrice(String(s || "").replace(/^\s*\*+\)?\s*/, "")); }
+  function buildUses() {
+    USES = {}; COMP = {};
+    DATA.forEach(function (e) {
+      if (e.src === "ASB") return;
+      var sec = "bahan";
+      e.rows.forEach(function (r) {
+        if (r.t === "head") sec = /tenaga/i.test(r.u) ? "upah" : /peralatan/i.test(r.u) ? "alat" : /bahan/i.test(r.u) ? "bahan" : sec;
+        if (r.t !== "item") return;
+        var keys = [useKey(r.u)];
+        if (keys[0]) {
+          var c = COMP[keys[0]] || (COMP[keys[0]] = { name: r.u.replace(/^\s*\*+\)?\s*/, ""), cat: sec, list: [] });
+          if (c.list[c.list.length - 1] !== e) c.list.push(e);
+        }
+        if (r.p && r.p.n && !/^upah /.test(r.p.n)) keys.push(useKey(r.p.n)); // nama harga yang dipakai AHSP
+        keys.forEach(function (k) {
+          var l = k && (USES[k] || (USES[k] = []));
+          if (l && l[l.length - 1] !== e) l.push(e);
+        });
+      });
+    });
+  }
+  function jobOrder(l) {
+    if (!pstate.outside) l = l.filter(function (e) { return edOf(e) === "2027"; });
+    return l.slice().sort(function (a, b) {
+      return edOf(b).localeCompare(edOf(a)) || (a.src < b.src ? -1 : a.src > b.src ? 1 : 0) || codeCmp(a.code, b.code);
+    });
+  }
+  function usesOf(p) {
+    if (!USES) buildUses();
+    return jobOrder(USES[useKey(p.name)] || []);
+  }
+  function jobLink(e, full) {
+    return '<a href="#' + escapeHtml(encodeURIComponent(e.id)) + '" data-job="' + escapeHtml(e.id) + '" title="' + escapeHtml(e.title) + '">' +
+      e.src + (edOf(e) === "2026" ? " TA 2026" : "") + ' ' + escapeHtml(e.code) + '</a>' + (full ? ' ' + escapeHtml(e.title) : '');
+  }
+  // Ringkasan di atas tabel: komponen AHSP/HSPK yang namanya cocok dengan kata kunci, dan pekerjaan yang memakainya
+  function compSummary(groups) {
+    if (!groups.length) return "";
+    if (!USES) buildUses();
+    var hits = [], jobs = {};
+    Object.keys(COMP).forEach(function (k) {
+      if (pstate.cat && pstate.cat !== "extra" && pstate.cat !== COMP[k].cat) return;
+      for (var g = 0; g < groups.length; g++) {
+        if (!groups[g].some(function (v) { return matchLevel(k, v) >= 3; })) return;
+      }
+      var l = jobOrder(COMP[k].list);
+      if (!l.length) return;
+      l.forEach(function (e) { jobs[e.id] = 1; });
+      hits.push({ name: COMP[k].name, cat: COMP[k].cat, list: l });
+    });
+    if (!hits.length) return "";
+    var ord = { bahan: 0, alat: 1, upah: 2 };
+    hits.sort(function (a, b) { return ord[a.cat] - ord[b.cat] || b.list.length - a.list.length || a.name.localeCompare(b.name, "id", { numeric: true }); });
+    var nj = Object.keys(jobs).length, max = 8;
+    return '<div class="uses comp">Komponen yang cocok ada di <b>' + nj.toLocaleString("id-ID") + ' pekerjaan</b> AHSP/HSPK' +
+      (pstate.outside ? '' : ' TA 2027') + ':<ul>' +
+      hits.slice(0, max).map(function (h) {
+        return '<li>' + (h.cat !== "bahan" ? '<span class="badge b-' + (h.cat === "alat" ? "sewa" : h.cat) + '">' + (h.cat === "alat" ? "Alat" : "Upah") + '</span> ' : '') +
+          '<b>' + escapeHtml(h.name) + '</b> (' + h.list.length.toLocaleString("id-ID") + '): ' +
+          h.list.slice(0, 6).map(function (e) { return jobLink(e); }).join(", ") +
+          (h.list.length > 6 ? ', +' + (h.list.length - 6).toLocaleString("id-ID") + ' lainnya' : '') + '</li>';
+      }).join("") + '</ul>' +
+      (hits.length > max ? (hits.length - max).toLocaleString("id-ID") + ' komponen lain tidak ditampilkan. ' : '') +
+      '<button type="button" data-alljobs="1">Lihat semua pekerjaannya di tab Pekerjaan</button></div>';
+  }
+  function usesHtml(p, all) {
+    var l = usesOf(p);
+    if (!l.length) return "";
+    var show = all ? l.slice(0, 300) : l.slice(0, USES_SHOW);
+    return '<div class="uses" data-p="' + p.i + '">Dipakai di ' + l.length.toLocaleString("id-ID") + ' pekerjaan:<ul>' +
+      show.map(function (e) {
+        return '<li>' + jobLink(e, true) + '</li>';
+      }).join("") + '</ul>' +
+      (l.length > show.length ? '<button type="button" data-allp="' + p.i + '">' +
+        (all ? 'Lihat semua di tab Pekerjaan' : 'Tampilkan ' + (l.length - show.length).toLocaleString("id-ID") + ' lainnya') + '</button>' : '') +
+      '</div>';
+  }
+  document.getElementById("prices").addEventListener("click", function (ev) {
+    var a = ev.target.closest("a[data-job]"), b = ev.target.closest("button[data-allp]");
+    if (ev.target.closest("button[data-alljobs]")) {
+      $deep.checked = state.deep = true; state.shown = PAGE_SIZE; setMode("kerja"); window.scrollTo(0, 0);
+      return;
+    }
+    if (a) {
+      ev.preventDefault();
+      var e = BY_ID[a.getAttribute("data-job")];
+      $q.value = e.code; state.shown = PAGE_SIZE; setMode("kerja");
+      history.replaceState(null, "", "#" + encodeURIComponent(e.id));
+      showDetail(e.id); window.scrollTo(0, 0);
+    } else if (b) {
+      var p = PRICES[+b.getAttribute("data-allp")], box = b.parentNode;
+      if (box.querySelectorAll("li").length > USES_SHOW) { // daftar sudah dibuka penuh: pindah ke tab Pekerjaan
+        $q.value = useKey(p.name); $deep.checked = state.deep = true; state.shown = PAGE_SIZE; setMode("kerja"); window.scrollTo(0, 0);
+      } else box.outerHTML = usesHtml(p, true);
+    }
+  });
+
+  function runPrices() {
+    var $t = document.getElementById("priceTable"), $n = document.getElementById("priceCount"), $m = document.getElementById("priceMore");
+    var raw = $q.value.trim();
+    var words = normPrice(raw).split(" ").filter(function (w) { return w && w !== "harga"; });
+    var groups = words.map(variantsFor), $u = document.getElementById("priceUses");
+    $m.innerHTML = $u.innerHTML = "";
+    if (!PRICES.length) { $n.textContent = "harga.js tidak ditemukan. Jalankan build_index.py terlebih dahulu."; $t.innerHTML = ""; return; }
+    if (!groups.length && !pstate.cat) {
+      $n.textContent = PRICES.filter(function (p) { return pstate.outside || isDefault(p); }).length.toLocaleString("id-ID") +
+        " harga tersedia. Ketik nama bahan, alat, atau pekerja, atau pilih kategorinya.";
+      $t.innerHTML = ""; return;
+    }
+    var list, fallback;
+    function cari() {
+      list = searchPrices(groups, pstate.outside); fallback = false;
+      if (!list.length && !pstate.outside) { list = searchPrices(groups, true); fallback = list.length > 0; }
+    }
+    cari();
+    if (!list.length) {
+      var fixed = koreksi(words, function (ws) { return searchPrices(ws.map(variantsFor), true).length; });
+      if (fixed) { groups = fixed.map(variantsFor); raw = fixed.join(" "); cari(); }
+      else hintOther(raw);
+    }
+    $n.textContent = list.length.toLocaleString("id-ID") + " harga" + (raw ? " untuk \u201c" + raw + "\u201d" : "") +
+      (fallback ? ". Tidak ada di Perbup Bandung, jadi ini harga daerah lain." : "");
+    if (!list.length) {
+      $t.innerHTML = '<div class="empty">Tidak ada harga yang cocok. Coba kata yang lebih umum' +
+        (pstate.cat ? ', atau pilih <b>Semua</b>' : '') + '.</div>';
+      return;
+    }
+    $u.innerHTML = compSummary(groups);
+    $t.innerHTML = '<div class="scroll"><table><thead><tr><th>Uraian</th><th>Jenis</th><th>Satuan</th><th>Harga (Rp)</th><th title="Perkiraan TKDN jenis barang">TKDN</th><th>Sumber</th></tr></thead><tbody>' +
+      list.slice(0, pstate.shown).map(function (p) {
+        return '<tr' + (p.note ? ' class="check-row"' : '') + '><td>' + highlight(p.name, groups) +
+          (p.group && normPrice(p.group) !== p._n ? '<div class="src">' + escapeHtml(p.group) + '</div>' : '') +
+          (p.note ? '<div class="src"><b>Periksa:</b> ' + escapeHtml(p.note) + '</div>' : '') +
+          (p.info ? '<div class="src">' + escapeHtml(p.info) + '</div>' : '') + usesHtml(p) +
+          '</td><td class="k"><span class="badge b-' + p.cat + '">' + CAT[p.cat] + '</span></td><td class="k">' + escapeHtml(p.unit) +
+          '</td><td class="h">' + p.price.toLocaleString("id-ID") + '</td>' + tkdnCell(p) + '<td class="src">' + (p.url ? '<a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener noreferrer">' + SRC_SHORT[p.src] + '</a>' : SRC_SHORT[p.src]) +
+          (p.page ? ', hal. ' + p.page : '') + '</td></tr>';
+      }).join("") + '</tbody></table></div>';
+    if (list.length > pstate.shown) {
+      $m.innerHTML = '<button class="btn more" type="button">Tampilkan 100 lagi (' + (list.length - pstate.shown).toLocaleString("id-ID") + ' tersisa)</button>';
+      $m.firstChild.addEventListener("click", function () { pstate.shown += 100; runPrices(); });
+    }
+  }
+
+  // ---------- RAB (rab.js)
+  function openJob(id) {
+    var e = BY_ID[id];
+    if (!e) return;
+    $q.value = e.code; state.shown = PAGE_SIZE; setMode("kerja");
+    history.replaceState(null, "", "#" + encodeURIComponent(id));
+    showDetail(id); window.scrollTo(0, 0);
+  }
+  var toastT = null;
+  function toast(msg) {
+    var t = document.getElementById("toast");
+    if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.innerHTML = msg; t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+  function addToRab(ids) {
+    if (!window.AHSPRab) return;
+    var n = 0, sec = "";
+    ids.forEach(function (id) { var s = AHSPRab.add(id, true); if (s) { n++; sec = s; } });
+    if (!n) return;
+    var cur = AHSPRab.current();
+    toast(n + " pekerjaan masuk RAB <b>" + escapeHtml(cur.name) + "</b>, bagian " + escapeHtml(sec) + ". Isi volumenya di tab RAB.");
+  }
+  if (window.AHSPRab) {
+    AHSPRab.mount(document.getElementById("rab"), {
+      openJob: openJob,
+      onChange: function (n) { document.getElementById("rabCount").textContent = n ? " (" + n + ")" : ""; }
+    });
+  }
+
+  function setMode(mode) {
+    var harga = mode === "harga", rab = mode === "rab";
+    pstate.mode = mode;
+    document.querySelectorAll("#tabs button").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-mode") === mode ? "true" : "false");
+    });
+    document.getElementById("prices").hidden = document.getElementById("priceFilters").hidden = !harga;
+    document.getElementById("jobs").hidden = document.getElementById("filters").hidden = harga || rab;
+    document.getElementById("rab").hidden = !rab;
+    $q.hidden = $chips.hidden = rab;
+    if (rab) { $fix.hidden = true; if (window.AHSPRab) AHSPRab.render(); return; }
+    $q.placeholder = harga ? "Cari harga, mis. semen, besi beton, excavator, tukang ...  (tekan / untuk fokus)"
+      : "Cari pekerjaan, mis. plafon, galian, beton, cat, 3.5.2 ...  (tekan / untuk fokus)";
+    drawQuick(harga ? QUICK_PRICE : QUICK);
+    run();
+  }
+
+  function run() {
+    $fix.hidden = true;
+    if (pstate.mode === "rab") return;
+    if (pstate.mode === "harga") { pstate.shown = 100; runPrices(); return; }
+    state.query = $q.value.trim();
+    var groups = parseQuery(state.query);
+    var list = groups.length ? search(groups) : DATA.slice().sort(function (a, b) {
+      if (a.src !== b.src) return a.src < b.src ? -1 : 1;
+      return codeCmp(a.code, b.code);
+    }).filter(function (e) { return (state.src === "ALL" || e.src === state.src && !e.ext) && edOk(e); });
+    if (!state.query) {
+      $count.textContent = list.length + " entri tersedia. Ketik kata kunci untuk mulai mencari.";
+      $results.innerHTML = "";
+      $more.innerHTML = "";
+      return;
+    }
+    if (!list.length) {
+      var fixed = koreksi(gabungK(norm(state.query)).split(" "), function (ws) { return search(ws.map(variantsFor)).length; });
+      if (fixed) { state.query = fixed.join(" "); groups = fixed.map(variantsFor); list = search(groups); }
+      else if (!hintEd(groups)) hintOther(state.query);
+    }
+    renderList(list, groups);
+  }
+
+  // Event
+  $detail.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-export]");
+    if (b) doExport(b, [state.activeId]);
+    var r = ev.target.closest("[data-addrab]");
+    if (r) addToRab([r.getAttribute("data-addrab")]);
+  });
+  document.getElementById("trayRab").addEventListener("click", function () { addToRab(picked.slice()); });
+  document.getElementById("tray").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-export]");
+    if (b) doExport(b, picked);
+  });
+  document.getElementById("trayClear").addEventListener("click", function () {
+    picked = []; renderTray();
+    $results.querySelectorAll("input:checked").forEach(function (c) { c.checked = false; });
+  });
+  document.getElementById("trayShow").addEventListener("click", function () {
+    $q.value = ""; setMode("kerja"); $fix.hidden = true; state.query = ""; state.shown = Math.max(PAGE_SIZE, picked.length);
+    renderList(picked.map(function (id) { return BY_ID[id]; }), []);
+    $count.textContent = picked.length + " pekerjaan yang Anda pilih";
+    window.scrollTo(0, 0);
+  });
+  $results.addEventListener("change", function (ev) {
+    var id = ev.target.closest(".item").getAttribute("data-id"), at = picked.indexOf(id);
+    if (ev.target.checked && at === -1) picked.push(id);
+    if (!ev.target.checked && at !== -1) picked.splice(at, 1);
+    renderTray();
+  });
+  var t = null;
+  $q.addEventListener("input", function () {
+    clearTimeout(t);
+    t = setTimeout(function () { state.shown = PAGE_SIZE; run(); }, 80);
+  });
+  $q.addEventListener("search", function () { state.shown = PAGE_SIZE; run(); });
+
+  document.getElementById("filters").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-src], button[data-ed]");
+    if (!b) return;
+    var attr = b.hasAttribute("data-ed") ? "data-ed" : "data-src";
+    state[attr === "data-ed" ? "ed" : "src"] = b.getAttribute(attr);
+    var all = this.querySelectorAll("button[" + attr + "]");
+    for (var i = 0; i < all.length; i++) all[i].setAttribute("aria-pressed", all[i] === b ? "true" : "false");
+    state.shown = PAGE_SIZE; run();
+  });
+
+  document.getElementById("tabs").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-mode]");
+    if (!b) return;
+    history.replaceState(null, "", b.getAttribute("data-mode") === "harga" ? "#harga" : b.getAttribute("data-mode") === "rab" ? "#rab"
+      : state.activeId ? "#" + encodeURIComponent(state.activeId) : location.href.split("#")[0]);
+    state.shown = PAGE_SIZE; setMode(b.getAttribute("data-mode")); $q.focus();
+  });
+  document.getElementById("priceFilters").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-cat]");
+    if (!b) return;
+    pstate.cat = b.getAttribute("data-cat");
+    this.querySelectorAll("button[data-cat]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    run();
+  });
+  document.getElementById("outside").addEventListener("change", function () { pstate.outside = this.checked; run(); });
+
+  $deep.addEventListener("change", function () { state.deep = $deep.checked; state.shown = PAGE_SIZE; run(); });
+
+  $results.addEventListener("click", function (ev) {
+    var ar = ev.target.closest(".addrab");
+    if (ar) {
+      addToRab([ar.parentNode.getAttribute("data-id")]);
+      ar.textContent = "\u2713 RAB"; ar.classList.add("done");
+      return;
+    }
+    var b = ev.target.closest(".open");
+    if (!b) return;
+    var id = b.parentNode.getAttribute("data-id");
+    history.replaceState(null, "", "#" + encodeURIComponent(id));
+    showDetail(id);
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "/" && document.activeElement !== $q && !/input|textarea/i.test(document.activeElement.tagName)) {
+      ev.preventDefault(); $q.focus(); $q.select();
+    }
+  });
+
+  window.addEventListener("hashchange", function () {
+    var id = decodeURIComponent(location.hash.slice(1));
+    if (id === "harga" || id === "rab") setMode(id);
+    else if (id) { setMode("kerja"); showDetail(id); }
+  });
+
+  // Buka tautan langsung (#id) bila ada
+  drawQuick(QUICK);
+  if (location.hash.length > 1 && location.hash !== "#harga" && location.hash !== "#rab") {
+    var initId = decodeURIComponent(location.hash.slice(1));
+    showDetail(initId);
+  }
+
+  renderTray();
+  if (!DATA.length) {
+    $count.textContent = "data.js tidak ditemukan. Jalankan build_index.py terlebih dahulu.";
+  } else {
+    $count.textContent = DATA.length + " entri tersedia. Ketik kata kunci untuk mulai mencari.";
+  }
+  if (location.hash === "#harga") setMode("harga");
+  if (location.hash === "#rab") setMode("rab");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[
+  {
+    "kode": "A.2.2.1.10",
+    "uraian": "Pembuatan 1 m2 Steger/Perancah dari Bambu s.d. Tinggi 6 meter",
+    "satuan": "m²",
+    "kelompok": "PEKERJAAN PERSIAPAN › Perancah Bambu",
+    "sumber": "Permen PUPR 28/PRT/M/2016 (AHSP lama)",
+    "peringatan": "Analisis ini tidak ada di SE DJBK 47/2026 maupun Perbup 33/2026. Koefisiennya dari Permen PUPR 28/2016, diambil dari salinan di internet dan belum dicocokkan dengan lampiran aslinya.",
+    "catatan": ["Salinan koefisien: beritakonstruksi.com/2021/09/a22110-pembuatan-1-m2-steger-perancah.html"],
+    "A": [["Pekerja", "L.01", "OH", "1,000"], ["Tukang kayu", "L.02", "OH", "2,000"], ["Kepala tukang", "L.03", "OH", "0,200"], ["Mandor", "L.04", "OH", "0,050"]],
+    "B": [["Bambu dia. 6-8 cm, panjang 6 m", "", "batang", "1,250"], ["Tali ijuk", "", "kg", "0,186"]],
+    "C": []
+  }
+]
