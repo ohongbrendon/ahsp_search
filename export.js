@@ -439,7 +439,7 @@
     });
     var refs = {}, list = [];
     d.c.sections.forEach(function (s) {
-      s.items.forEach(function (it) { if (it.e && !refs[it.e.id]) { list.push(it.e); refs[it.e.id] = addSheet(wb, it.e); } });
+      s.items.forEach(function (it) { if (it.e && !it.e.m && !refs[it.e.id]) { list.push(it.e); refs[it.e.id] = addSheet(wb, it.e); } });
     });
     [6, 16, 58, 9, 12, 18, 20, 10, 18].forEach(function (w, i) { ws.getColumn(i + 1).width = w; });
     ws.lastCol = 9;
@@ -468,14 +468,15 @@
       r++;
       var first = r;
       s.items.forEach(function (it, ii) {
-        var row = ws.getRow(r), e = it.e, ref = e && refs[e.id];
+        var row = ws.getRow(r), e = it.e, ref = e && !e.m && refs[e.id];
         row.getCell(1).value = ii + 1;
-        row.getCell(2).value = e ? { text: e.src + " " + e.code, hyperlink: "#'" + ref.name + "'!A1" } : it.id;
-        row.getCell(2).font = { color: { argb: "FF1F6FEB" }, underline: !!e };
+        row.getCell(2).value = ref ? { text: e.src + " " + e.code, hyperlink: "#'" + ref.name + "'!A1" } : e ? "LS" : it.id;
+        if (!e || ref) row.getCell(2).font = { color: { argb: "FF1F6FEB" }, underline: !!e };
+        if (e && e.m && e.d) row.getCell(3).note = e.d;
         row.getCell(3).value = e ? e.title : "Analisa tidak ditemukan";
         row.getCell(4).value = e ? e.unit : "";
         row.getCell(5).value = volCell(it); row.getCell(5).numFmt = "#,##0.00##"; fill(row.getCell(5), INPUT);
-        row.getCell(6).value = ref ? { formula: "'" + ref.name + "'!" + ref.cell, result: ref.value || 0 } : 0;
+        row.getCell(6).value = ref ? { formula: "'" + ref.name + "'!" + ref.cell, result: ref.value || 0 } : e && e.price || 0;
         row.getCell(6).numFmt = MONEY;
         row.getCell(7).value = { formula: "E" + r + "*F" + r, result: it.jumlah }; row.getCell(7).numFmt = MONEY;
         row.getCell(8).value = ref ? rekapTkdn(ref) : null; row.getCell(8).numFmt = "0.00";
@@ -484,6 +485,7 @@
         border(row);
         row.getCell(3).alignment = { wrapText: true, vertical: "middle" };
         if (!e || !e.price || e.lack) for (var c = 1; c <= 9; c++) if (c !== 5) fill(row.getCell(c), "FFFDE3CF");
+        if (e && e.m && e.price && !e.lack) fill(row.getCell(6), INPUT);
         if (e && e.title.length > 62) row.height = 15 * Math.ceil(e.title.length / 60);
         r++;
       });
@@ -533,7 +535,7 @@
     void rB; void rK;
     r++;
     ["Harga satuan merujuk ke sheet analisa masing-masing; ubah harga bahan atau koefisien di sana, RAB ikut berubah. " +
-      "Volume (kolom kuning) boleh diganti. Baris oranye: harga satuan analisanya belum lengkap.",
+      "Volume (kolom kuning) boleh diganti. Baris oranye: harga satuannya belum lengkap. Baris LS: harga dari tab Persiapan, sumbernya di catatan sel uraian.",
       "TKDN adalah perkiraan batas bawah (upah 100%, bahan dari nilai tengah produk bersertifikat P3DN Kemenperin). " +
       "Total dibulatkan ke bawah per Rp 1.000. Cek ulang ke dokumen sumber sebelum dipakai."].forEach(function (t) {
       ws.mergeCells(r, 1, r, 9);
@@ -568,7 +570,7 @@
         { content: pdfText(s.name), colSpan: 6, styles: { fontStyle: "bold", fillColor: [242, 245, 249] } }]);
       s.items.forEach(function (it, ii) {
         var e = it.e, warn = !e || !e.price || e.lack, st = warn ? { fillColor: [253, 227, 207] } : {};
-        body.push([{ content: ii + 1, styles: st }, { content: e ? e.src + " " + e.code : it.id, styles: st },
+        body.push([{ content: ii + 1, styles: st }, { content: e ? pdfText((e.src + " " + e.code).trim()) : it.id, styles: st },
           { content: pdfText(e ? e.title : "Analisa tidak ditemukan"), styles: st }, { content: pdfText(e ? e.unit : ""), styles: st },
           { content: isNaN(it.vol) ? "?" : it.vol.toLocaleString("id-ID", { maximumFractionDigits: 3 }), styles: st },
           { content: rp(it.harga), styles: st }, { content: rp(it.jumlah), styles: st }]);
@@ -598,7 +600,7 @@
     doc.setFontSize(8).setFont("helvetica", "normal").setTextColor(102, 112, 133);
     var note = "Harga satuan dari AHSP/HSPK (Kab. Bandung TA 2027). Total dibulatkan ke bawah per Rp 1.000." +
       (d.c.tkdn !== null ? " Perkiraan TKDN gabungan " + pc(d.c.tkdn) + "% (batas bawah)." : "") +
-      (d.c.lack ? " Baris oranye: harga satuan analisanya belum lengkap." : "");
+      (d.c.lack ? " Baris oranye: harga satuannya belum lengkap." : "");
     doc.splitTextToSize(pdfText(note), W).forEach(function (ln) { if (y > 282) { doc.addPage(); y = 16; } doc.text(ln, L, y); y += 3.8; });
     var n = doc.getNumberOfPages();
     for (var p = 1; p <= n; p++) {
@@ -609,11 +611,161 @@
     return doc;
   }
 
+  // ------------------------------------------------------- Simulasi persiapan
+  // d = hasil AHSPPersiapan.exportData
+  function pspFile(d, ext) { return ("Persiapan " + d.nama).replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 90) + "." + ext; }
+  var PSP_CATATAN = "Jumlah belum termasuk PPN. Harga SMKK tanpa biaya umum dan keuntungan; harga analisa (kelompok I) sudah termasuk 15%. " +
+    "Baris oranye belum ada harga resminya, isi dari survei. Volume yang disebut asumsi harus disesuaikan dengan lapangan.";
+
+  function buildPersiapanWorkbook(d) {
+    var wb = new ExcelJS.Workbook();
+    wb.calcProperties.fullCalcOnLoad = true;
+    var ws = wb.addWorksheet("Persiapan", {
+      pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+        margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } }
+    });
+    [6, 52, 9, 11, 18, 20, 10, 52, 44].forEach(function (w, i) { ws.getColumn(i + 1).width = w; });
+    ws.lastCol = 9;
+    ws.getCell("A1").value = "SIMULASI BIAYA PEKERJAAN PERSIAPAN";
+    ws.getCell("A1").font = { bold: true, size: 14, color: { argb: NAVY } };
+    var r = 2;
+    [["Kegiatan", d.nama]].concat(d.info).forEach(function (p) {
+      ws.getCell(r, 1).value = p[0]; ws.getCell(r, 1).font = { size: 9, color: { argb: "FF667085" } };
+      ws.mergeCells(r, 1, r, 2); ws.getCell(r, 1).alignment = { horizontal: "left" };
+      ws.mergeCells(r, 3, r, 9); ws.getCell(r, 3).value = p[1]; ws.getCell(r, 3).alignment = { horizontal: "left" }; r++;
+    });
+    r++;
+    var h = ws.getRow(r);
+    ["No", "Uraian", "Satuan", "Volume", "Harga Satuan (Rp)", "Jumlah (Rp)", "Minimum", "Sumber harga", "Dasar aturan"].forEach(function (t, i) {
+      var c = h.getCell(i + 1); c.value = t; c.font = { bold: true, color: { argb: "FFFFFFFF" } }; fill(c, NAVY);
+      c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+    });
+    border(h);
+    ws.views = [{ showGridLines: false, state: "frozen", ySplit: r }];
+    ws.pageSetup.printTitlesRow = r + ":" + r;
+    r++;
+    var subs = [];
+    d.c.groups.forEach(function (g) {
+      var rows = g.rows.filter(function (x) { return x.on; });
+      if (!rows.length) return;
+      var row = ws.getRow(r), sub = "", first = r + 1, n = 0;
+      row.getCell(1).value = g.no; row.getCell(2).value = g.name; border(row); row.font = { bold: true };
+      for (var k = 1; k <= 9; k++) fill(row.getCell(k), "FFDCE6F1");
+      r++;
+      rows.forEach(function (x) {
+        if (x.sub && x.sub !== sub) {
+          sub = x.sub; var hs = ws.getRow(r); hs.getCell(2).value = sub; border(hs); hs.font = { bold: true };
+          for (var j = 1; j <= 9; j++) fill(hs.getCell(j), "FFF2F5F9");
+          r++;
+        }
+        var w = ws.getRow(r);
+        w.values = [++n, x.u + (x.pilihan ? " (" + x.pilihan[x.idx][1] + ")" : ""), x.s, x.vol, x.harga || null, { formula: "D" + r + "*E" + r, result: x.jumlah }, x.min || null,
+          x.src || "BELUM ADA HARGA", x.d];
+        w.getCell(4).numFmt = "#,##0.##"; w.getCell(5).numFmt = MONEY; w.getCell(6).numFmt = MONEY;
+        border(w);
+        [1, 3, 7].forEach(function (j) { w.getCell(j).alignment = { horizontal: "center", vertical: "middle" }; });
+        [2, 8, 9].forEach(function (j) { w.getCell(j).alignment = { wrapText: true, vertical: "middle" }; });
+        [8, 9].forEach(function (j) { w.getCell(j).font = { size: 9 }; });
+        if (x.kosong) for (var m = 1; m <= 9; m++) fill(w.getCell(m), "FFFDE3CF");
+        if (x.kurang) { fill(w.getCell(4), "FFFDE3CF"); fill(w.getCell(7), "FFFDE3CF"); }
+        else fill(w.getCell(4), INPUT);
+        fill(w.getCell(5), INPUT);
+        w.height = 14 * Math.max(1, Math.ceil(String(w.getCell(2).value).length / 50), Math.ceil(String(x.src || "").length / 56), Math.ceil(x.d.length / 48)) + 2;
+        r++;
+      });
+      var s = ws.getRow(r);
+      s.getCell(2).value = "Jumlah " + g.no; s.getCell(2).alignment = { horizontal: "right" };
+      s.getCell(6).value = { formula: "SUM(F" + first + ":F" + (r - 1) + ")", result: g.jumlah }; s.getCell(6).numFmt = MONEY;
+      border(s); s.font = { bold: true }; subs.push("F" + r); r += 2;
+    });
+    var tr = ws.getRow(r);
+    tr.getCell(2).value = "JUMLAH, BELUM PPN"; tr.getCell(2).alignment = { horizontal: "right" };
+    tr.getCell(6).value = { formula: subs.join("+") || "0", result: d.c.total }; tr.getCell(6).numFmt = MONEY;
+    border(tr); tr.font = { bold: true }; for (var q = 1; q <= 9; q++) fill(tr.getCell(q), HEAD);
+    ws.totalRef = "F" + r; r += 2;
+    [PSP_CATATAN].concat(d.c.warns.map(function (w) { return "PERIKSA: " + w.t; })).forEach(function (t, i) {
+      ws.mergeCells(r, 1, r, 9); var c = ws.getCell(r, 1);
+      c.value = t; c.alignment = { wrapText: true, vertical: "top" }; c.font = { size: 9, italic: !i, color: { argb: i ? WARN : "FF667085" } };
+      ws.getRow(r).height = 13 * Math.ceil(t.length / 200) + 2; r++;
+    });
+
+    var ds = wb.addWorksheet("Dasar aturan", { views: [{ showGridLines: false }] });
+    ds.getColumn(1).width = 46; ds.getColumn(2).width = 100;
+    ds.getCell("A1").value = "DASAR ATURAN DAN HARGA"; ds.getCell("A1").font = { bold: true, size: 13, color: { argb: NAVY } };
+    d.aturan.forEach(function (a, i) {
+      var w = ds.getRow(i + 3); w.values = a; w.getCell(1).font = { bold: true };
+      [1, 2].forEach(function (j) { w.getCell(j).alignment = { wrapText: true, vertical: "top" }; });
+      w.height = 15 * Math.max(Math.ceil(a[0].length / 44), Math.ceil(a[1].length / 98));
+    });
+    return wb;
+  }
+  function persiapanExcel(d) {
+    return buildPersiapanWorkbook(d).xlsx.writeBuffer().then(function (buf) {
+      download(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), pspFile(d, "xlsx"));
+    });
+  }
+
+  function buildPersiapanPdf(d) {
+    var doc = new jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "landscape" }), L = 12, W = 273;
+    doc.setTextColor(31, 58, 95).setFont("helvetica", "bold").setFontSize(13);
+    doc.text("SIMULASI BIAYA PEKERJAAN PERSIAPAN", L, 16);
+    var y = 23;
+    [["Kegiatan", d.nama]].concat(d.info).forEach(function (p, i) {
+      doc.setFontSize(9).setFont("helvetica", "normal").setTextColor(102, 112, 133); doc.text(p[0], L, y);
+      doc.setTextColor(28, 34, 48).setFont("helvetica", i ? "normal" : "bold");
+      var lines = doc.splitTextToSize(pdfText(p[1]), W - 42); doc.text(lines, L + 42, y); y += 4.2 * lines.length + 0.4;
+    });
+    var body = [];
+    d.c.groups.forEach(function (g) {
+      var rows = g.rows.filter(function (x) { return x.on; }), sub = "";
+      if (!rows.length) return;
+      body.push([{ content: g.no, styles: { fontStyle: "bold", fillColor: [220, 230, 241] } }, { content: pdfText(g.name), colSpan: 7, styles: { fontStyle: "bold", fillColor: [220, 230, 241] } }]);
+      rows.forEach(function (x, i) {
+        if (x.sub && x.sub !== sub) { sub = x.sub; body.push(["", { content: pdfText(sub), colSpan: 7, styles: { fontStyle: "bold", fillColor: [242, 245, 249] } }]); }
+        var f = x.kosong || x.kurang ? { fillColor: [253, 227, 207] } : {};
+        body.push([i + 1, pdfText(x.u + (x.pilihan ? " (" + x.pilihan[x.idx][1] + ")" : "")), pdfText(x.s), x.vol.toLocaleString("id-ID", { maximumFractionDigits: 3 }), rp(x.harga), rp(x.jumlah),
+          x.min ? x.min.toLocaleString("id-ID") : "", pdfText((x.src || "BELUM ADA HARGA") + (x.smkk || g.no === "II" ? " | " + x.d : ""))].map(function (t) { return { content: t, styles: f }; }));
+      });
+      body.push(["", { content: "Jumlah " + g.no, colSpan: 4, styles: { fontStyle: "bold", halign: "right" } }, { content: rp(g.jumlah), styles: { fontStyle: "bold" } }, "", ""]);
+    });
+    var hi = { fontStyle: "bold", fillColor: [220, 230, 241] };
+    body.push([{ content: "", styles: hi }, { content: "JUMLAH, BELUM PPN", colSpan: 4, styles: Object.assign({ halign: "right" }, hi) }, { content: rp(d.c.total), styles: hi }, { content: "", styles: hi }, { content: "", styles: hi }]);
+    doc.autoTable({
+      startY: y + 2, margin: { left: L, right: L, bottom: 16 }, theme: "grid",
+      head: [["No", "Uraian", "Sat", "Volume", "Harga Satuan (Rp)", "Jumlah (Rp)", "Minimum", "Sumber harga dan dasar aturan"]], body: body, rowPageBreak: "avoid",
+      styles: { font: "helvetica", fontSize: 8, cellPadding: 1.3, lineColor: [184, 194, 204], lineWidth: 0.15, textColor: [28, 34, 48], valign: "middle" },
+      headStyles: { fillColor: [31, 58, 95], textColor: 255, halign: "center" },
+      columnStyles: { 0: { cellWidth: 9, halign: "center" }, 1: { cellWidth: 74 }, 2: { cellWidth: 15, halign: "center" }, 3: { cellWidth: 16, halign: "right" },
+        4: { cellWidth: 27, halign: "right" }, 5: { cellWidth: 29, halign: "right" }, 6: { cellWidth: 17, halign: "center" }, 7: { fontSize: 6.8 } }
+    });
+    y = doc.lastAutoTable.finalY + 6;
+    function tulis(t, warna, tebal) {
+      doc.setFontSize(8).setFont("helvetica", tebal ? "bold" : "normal").setTextColor(warna[0], warna[1], warna[2]);
+      doc.splitTextToSize(pdfText(t), W).forEach(function (ln) { if (y > 196) { doc.addPage(); y = 16; } doc.text(ln, L, y); y += 3.8; });
+    }
+    tulis(PSP_CATATAN, [102, 112, 133]);
+    d.c.warns.forEach(function (w) { tulis("PERIKSA: " + w.t, [180, 35, 24]); });
+    y += 3; tulis("Dasar aturan dan harga", [31, 58, 95], true);
+    d.aturan.forEach(function (a) { tulis("- " + a[0] + ": " + a[1], [28, 34, 48]); });
+    var n = doc.getNumberOfPages();
+    for (var p = 1; p <= n; p++) {
+      doc.setPage(p).setFontSize(7.5).setFont("helvetica", "normal").setTextColor(102, 112, 133);
+      doc.text(pdfText("Simulasi persiapan " + d.nama).slice(0, 140), L, 203);
+      doc.text(p + " / " + n, L + W, 203, { align: "right" });
+    }
+    return doc;
+  }
+  function persiapanPdf(d) {
+    download(buildPersiapanPdf(d).output("blob"), pspFile(d, "pdf"));
+    return Promise.resolve();
+  }
+
   function rabPdf(d) {
     download(buildRabPdf(d).output("blob"), rabFile(d, "pdf"));
     return Promise.resolve();
   }
 
   window.AHSPExport = { toExcel: toExcel, toPdf: toPdf, buildWorkbook: buildWorkbook, buildPdf: buildPdf, sumKind: sumKind, priceSource: priceSource,
-    rabExcel: rabExcel, rabPdf: rabPdf, buildRabWorkbook: buildRabWorkbook, buildRabPdf: buildRabPdf };
+    rabExcel: rabExcel, rabPdf: rabPdf, buildRabWorkbook: buildRabWorkbook, buildRabPdf: buildRabPdf,
+    persiapanExcel: persiapanExcel, persiapanPdf: persiapanPdf, buildPersiapanWorkbook: buildPersiapanWorkbook, buildPersiapanPdf: buildPersiapanPdf };
 })();

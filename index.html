@@ -248,6 +248,20 @@
   .rabsum input.pct { width: 52px; text-align: right; }
   .rabsum .terb { font-size: 12.5px; color: var(--muted); }
   .rabempty { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; max-width: 720px; }
+  .pspgrid { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 13px; color: var(--muted); }
+  .pspgrid label, .pspgrid .grp { display: inline-flex; gap: 6px; align-items: center; }
+  .pspgrid input[type="text"] { width: 64px; } .pspgrid input.uang { width: 150px; } .rab input.lebar { width: 260px; max-width: 100%; }
+  .psprisk { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .psprisk .src { display: inline; }
+  .psp td.harga { width: 130px; } .rabt.psp td.harga input { width: 116px; }
+  .psp td.src { min-width: 200px; max-width: 280px; }
+  .psp input.sat { width: 52px; }
+  .psp tr.mati td { color: var(--muted); }
+  .psp .kurang { color: #d92d20; font-weight: 600; }
+  .rab input.bad { border-color: #d92d20; } .rab input.kosong { border-color: #d9822b; }
+  .rab .warn { margin: 0 0 12px; } .rab .warn ul { margin: 4px 0 0; padding-left: 18px; }
+  .note2 { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--ahsp-bg); font-size: 13px; }
+  .rabsum .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .note {
     max-width: 1280px; margin: 16px auto 0;
     color: var(--muted); font-size: 12.5px;
@@ -263,6 +277,7 @@
       <button type="button" data-mode="kerja" aria-pressed="true">Pekerjaan (AHSP &amp; HSPK)</button>
       <button type="button" data-mode="harga" aria-pressed="false">Harga bahan, alat &amp; upah</button>
       <button type="button" data-mode="rab" aria-pressed="false">RAB / Estimasi biaya<span id="rabCount"></span></button>
+      <button type="button" data-mode="persiapan" aria-pressed="false">Persiapan &amp; SMKK</button>
     </div>
     <input id="q" class="search" type="search" autocomplete="off" spellcheck="false"
            placeholder="Cari pekerjaan, mis. plafon, galian, beton, cat, 3.5.2 ...  (tekan / untuk fokus)">
@@ -303,6 +318,7 @@
     <div id="priceMore"></div>
   </div>
   <div class="rab" id="rab" hidden></div>
+  <div class="rab" id="pspBox" hidden></div>
   <div class="layout" id="jobs">
     <section>
       <div class="meta" id="count"></div>
@@ -342,6 +358,7 @@
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="export.js"></script>
 <script src="rab.js"></script>
+<script src="persiapan.js"></script>
 <script src="koreksi.js"></script>
 <script>
 (function () {
@@ -993,18 +1010,20 @@
       onChange: function (n) { document.getElementById("rabCount").textContent = n ? " (" + n + ")" : ""; }
     });
   }
+  if (window.AHSPPersiapan) AHSPPersiapan.mount(document.getElementById("pspBox"), { toast: toast });
 
   function setMode(mode) {
-    var harga = mode === "harga", rab = mode === "rab";
+    var harga = mode === "harga", psp = mode === "persiapan", rab = mode === "rab" || psp;
     pstate.mode = mode;
     document.querySelectorAll("#tabs button").forEach(function (b) {
       b.setAttribute("aria-pressed", b.getAttribute("data-mode") === mode ? "true" : "false");
     });
     document.getElementById("prices").hidden = document.getElementById("priceFilters").hidden = !harga;
     document.getElementById("jobs").hidden = document.getElementById("filters").hidden = harga || rab;
-    document.getElementById("rab").hidden = !rab;
+    document.getElementById("rab").hidden = mode !== "rab";
+    document.getElementById("pspBox").hidden = !psp;
     $q.hidden = $chips.hidden = rab;
-    if (rab) { $fix.hidden = true; if (window.AHSPRab) AHSPRab.render(); return; }
+    if (rab) { $fix.hidden = true; if (!psp && window.AHSPRab) AHSPRab.render(); return; }
     $q.placeholder = harga ? "Cari harga, mis. semen, besi beton, excavator, tukang ...  (tekan / untuk fokus)"
       : "Cari pekerjaan, mis. plafon, galian, beton, cat, 3.5.2 ...  (tekan / untuk fokus)";
     drawQuick(harga ? QUICK_PRICE : QUICK);
@@ -1013,7 +1032,7 @@
 
   function run() {
     $fix.hidden = true;
-    if (pstate.mode === "rab") return;
+    if (pstate.mode === "rab" || pstate.mode === "persiapan") return;
     if (pstate.mode === "harga") { pstate.shown = 100; runPrices(); return; }
     state.query = $q.value.trim();
     var groups = parseQuery(state.query);
@@ -1083,7 +1102,7 @@
   document.getElementById("tabs").addEventListener("click", function (ev) {
     var b = ev.target.closest("button[data-mode]");
     if (!b) return;
-    history.replaceState(null, "", b.getAttribute("data-mode") === "harga" ? "#harga" : b.getAttribute("data-mode") === "rab" ? "#rab"
+    history.replaceState(null, "", b.getAttribute("data-mode") !== "kerja" ? "#" + b.getAttribute("data-mode")
       : state.activeId ? "#" + encodeURIComponent(state.activeId) : location.href.split("#")[0]);
     state.shown = PAGE_SIZE; setMode(b.getAttribute("data-mode")); $q.focus();
   });
@@ -1120,13 +1139,13 @@
 
   window.addEventListener("hashchange", function () {
     var id = decodeURIComponent(location.hash.slice(1));
-    if (id === "harga" || id === "rab") setMode(id);
+    if (/^(harga|rab|persiapan)$/.test(id)) setMode(id);
     else if (id) { setMode("kerja"); showDetail(id); }
   });
 
   // Buka tautan langsung (#id) bila ada
   drawQuick(QUICK);
-  if (location.hash.length > 1 && location.hash !== "#harga" && location.hash !== "#rab") {
+  if (location.hash.length > 1 && !/^#(harga|rab|persiapan)$/.test(location.hash)) {
     var initId = decodeURIComponent(location.hash.slice(1));
     showDetail(initId);
   }
@@ -1137,8 +1156,7 @@
   } else {
     $count.textContent = DATA.length + " entri tersedia. Ketik kata kunci untuk mulai mencari.";
   }
-  if (location.hash === "#harga") setMode("harga");
-  if (location.hash === "#rab") setMode("rab");
+  if (/^#(harga|rab|persiapan)$/.test(location.hash)) setMode(location.hash.slice(1));
 })();
 </script>
 </body>

@@ -97,13 +97,20 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
+  // Baris lump sum (tanpa analisa), dibuat oleh tab Persiapan: m = { u uraian, s satuan, h harga, d sumber, l harga belum lengkap }
+  function entry(it) {
+    var m = it.m;
+    if (it.id !== "LS" || !m) return BY[it.id];
+    return { id: "", src: "LS", code: "", title: m.u, unit: m.s, price: Number(m.h) || 0, lack: m.l ? 1 : 0, tkdn: null, m: true, d: m.d || "" };
+  }
+
   // Hitungan lengkap satu proyek (dipakai tampilan dan ekspor)
   function compute(p) {
     var out = { sections: [], jumlah: 0, kdn: 0, lack: 0, bad: 0 };
     p.sections.forEach(function (s) {
       var sec = { name: s.name, items: [], jumlah: 0, kdn: 0 };
       s.items.forEach(function (it) {
-        var e = BY[it.id], v = evalVol(it.vol), h = e && e.price ? e.price : 0, j = isNaN(v) ? 0 : v * h;
+        var e = entry(it), v = evalVol(it.vol), h = e && e.price ? e.price : 0, j = isNaN(v) ? 0 : v * h;
         var tk = e && e.tkdn !== null && e.tkdn !== undefined ? e.tkdn : null;
         if (!e || !e.price || e.lack) out.lack++;
         if (isNaN(v)) out.bad++;
@@ -182,7 +189,8 @@
           s.items.map(function (it, ii) {
             var e = it.e, warn = !e || !e.price || e.lack;
             return '<tr' + (warn ? ' class="check-row"' : '') + '><td class="c">' + (ii + 1) + '</td>' +
-              (e ? '<td class="c"><a href="#' + esc(encodeURIComponent(e.id)) + '" data-job="' + esc(e.id) + '" title="Buka rincian analisa">' +
+              (e && e.m ? '<td class="c">LS</td><td>' + esc(e.title) + '<div class="src">' + (warn ? '<b>Periksa:</b> harga belum lengkap. ' : '') + esc(e.d) + '</div></td><td class="c">' + esc(e.unit) + '</td>'
+                : e ? '<td class="c"><a href="#' + esc(encodeURIComponent(e.id)) + '" data-job="' + esc(e.id) + '" title="Buka rincian analisa">' +
                 '<span class="badge b-' + e.src + '">' + e.src + esc(edLabel(e)) + '</span> ' + esc(e.code) + '</a></td><td>' + esc(e.title) +
                 (warn ? '<div class="src"><b>Periksa:</b> harga satuan analisa ini belum lengkap.</div>' : '') + '</td><td class="c">' + esc(e.unit || "") + '</td>'
                 : '<td class="c">' + esc(it.id) + '</td><td><b>Analisa tidak ditemukan</b> di data sekarang. Hapus lalu pilih ulang.</td><td></td>') +
@@ -226,7 +234,7 @@
   function warnText(c) {
     return (c.bad ? '<b>' + c.bad + ' volume tidak terbaca</b> (dihitung 0). ' : '') +
       (c.lack ? c.lack + ' pekerjaan harganya belum lengkap (baris kuning). ' : '') +
-      'Harga satuan dari AHSP/HSPK di aplikasi ini (Kab. Bandung TA 2027). Dibulatkan ke bawah per Rp 1.000.';
+      'Harga satuan dari AHSP/HSPK di aplikasi ini (Kab. Bandung TA 2027); baris LS dari tab Persiapan. Dibulatkan ke bawah per Rp 1.000.';
   }
 
   // Perbarui angka tanpa menggambar ulang (agar kursor di kotak volume tidak hilang)
@@ -287,6 +295,32 @@
     if (!quiet) render();
     return p.sections[p.active].name;
   }
+  function hasBlock() {
+    var p = proj();
+    return !!p && p.sections.some(function (s) { return s.items.some(function (it) { return it.psp; }); });
+  }
+  // Isi hasil tab Persiapan: ganti baris dari simulasi sebelumnya, biarkan baris lain.
+  // Mengembalikan judul pekerjaan yang juga sudah ditambahkan sendiri oleh pengguna.
+  function setBlock(blocks, name) {
+    var baru = !proj(), p = ensure(), aktif = p.sections[p.active], dobel = [];
+    if (baru && name && name.trim()) p.name = name.trim();
+    p.sections.forEach(function (s) { s.items = s.items.filter(function (it) { return !it.psp; }); });
+    blocks.forEach(function (b, bi) {
+      var sec = p.sections.filter(function (s) { return s.name.trim().toUpperCase() === b.name; })[0];
+      if (!sec) {
+        if (!b.items.length) return;
+        sec = { name: b.name, items: [] };
+        p.sections.splice(bi, 0, sec);
+      }
+      b.items.forEach(function (it) {
+        if (BY[it.id] && p.sections.some(function (s) { return s.items.some(function (x) { return !x.psp && x.id === it.id; }); })) dobel.push(BY[it.id].title);
+      });
+      sec.items = JSON.parse(JSON.stringify(b.items)).concat(sec.items);
+    });
+    p.active = p.sections.indexOf(aktif);
+    save(); render();
+    return dobel;
+  }
   function pos(s) { var a = String(s).split(":"); return [+a[0], +a[1]]; }
   function swap(arr, i, j) { if (j < 0 || j >= arr.length) return; var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
   function fileSafe(s) { return String(s).replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "RAB"; }
@@ -345,7 +379,12 @@
         var clean = blankProject(String(p.name || "Proyek dari file"));
         clean.lokasi = String(p.lokasi || ""); clean.ta = String(p.ta || ""); clean.ppn = Number(p.ppn) || 0;
         clean.sections = p.sections.map(function (s) {
-          return { name: String(s.name || "PEKERJAAN"), items: (s.items || []).map(function (x) { return { id: String(x.id), vol: String(x.vol || "") }; }) };
+          return { name: String(s.name || "PEKERJAAN"), items: (s.items || []).map(function (x) {
+            var y = { id: String(x.id), vol: String(x.vol || "") };
+            if (x.psp) y.psp = 1;
+            if (x.m) y.m = { u: String(x.m.u || ""), s: String(x.m.s || ""), h: Number(x.m.h) || 0, d: String(x.m.d || ""), l: x.m.l ? 1 : 0 };
+            return y;
+          }) };
         });
         if (!clean.sections.length) clean.sections.push({ name: "PEKERJAAN", items: [] });
         st.projects.push(clean); st.cur = st.projects.length - 1;
@@ -424,6 +463,7 @@
 
   window.AHSPRab = {
     mount: mount, render: render, add: add, count: count, evalVol: evalVol, terbilang: terbilang, compute: compute,
+    setBlock: setBlock, hasBlock: hasBlock, project: proj,
     current: function () { var p = proj(); return p ? { name: p.name, section: p.sections[p.active].name } : null; }
   };
 })();

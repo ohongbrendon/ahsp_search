@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Tes tab Persiapan</title></head><body>
+<!-- Buka di browser, atau: msedge -headless -dump-dom tests/persiapan.html -->
+<pre id="hasil">BELUM SELESAI</pre><div id="kotak"></div>
+<script>localStorage.removeItem("ahsp-rab"); localStorage.removeItem("ahsp-persiapan");</script>
+<script src="../data.js"></script>
+<script src="../lib/exceljs.min.js"></script>
+<script src="../lib/jspdf.umd.min.js"></script>
+<script src="../lib/jspdf.plugin.autotable.min.js"></script>
+<script src="../export.js"></script>
+<script src="../rab.js"></script>
+<script src="../persiapan.js"></script>
+<script>
+(function () {
+  var out = [], gagal = 0, P = window.AHSPPersiapan;
+  function sama(nama, dapat, harap) {
+    var ok = JSON.stringify(dapat) === JSON.stringify(harap);
+    if (!ok) gagal++;
+    out.push((ok ? "ok    " : "GAGAL ") + nama + (ok ? "" : ": dapat " + JSON.stringify(dapat) + ", harusnya " + JSON.stringify(harap)));
+  }
+  function st(inp, rows) { var s = P.blank(); Object.keys(inp || {}).forEach(function (k) { s.inp[k] = inp[k]; }); s.rows = rows || {}; return s; }
+  function row(c, k) { var r = null; c.groups.forEach(function (g) { g.rows.forEach(function (x) { if (x.k === k) r = x; }); }); return r; }
+  function vol(c, k) { var r = row(c, k); return r ? r.vol : null; }
+  function has(c, re) { return c.warns.some(function (w) { return re.test(w.t); }); }
+  var base = { panjang: "10", lebar: "20", lahanP: "20", lahanL: "30", durasi: "4", pekerja: "20", hps: "2.000.000.000" };
+  function hit(tambah, rows) { var i = {}; Object.keys(base).forEach(function (k) { i[k] = base[k]; }); Object.keys(tambah || {}).forEach(function (k) { i[k] = tambah[k]; }); return P.compute(st(i, rows)); }
+
+  try {
+    // angka Indonesia
+    sama("angka ribuan", P.num("1.500.000"), 1500000);
+    sama("angka desimal", P.num("1.500,25"), 1500.25);
+    sama("angka Rp", P.num("Rp 3.343.200"), 3343200);
+    sama("bukan angka", isNaN(P.num("abc")), true);
+
+    // tingkat risiko (Permen PUPR 10/2021 Pasal 34)
+    sama("kecil", P.risk({ hps: "10.000.000.000", pekerja: "24" }).lv, 0);
+    sama("sedang karena HPS", P.risk({ hps: "10.000.000.001", pekerja: "10" }).lv, 1);
+    sama("sedang karena 25 pekerja", P.risk({ hps: "1.000.000", pekerja: "25" }).lv, 1);
+    sama("sedang sampai 100 pekerja", P.risk({ hps: "1.000.000", pekerja: "100" }).lv, 1);
+    sama("besar 101 pekerja", P.risk({ hps: "1.000.000", pekerja: "101" }).lv, 2);
+    sama("besar HPS > 100 M", P.risk({ hps: "100.000.000.001", pekerja: "10" }).lv, 2);
+    sama("besar pesawat angkat", P.risk({ hps: "1.000.000", pekerja: "10", angkat: true }).lv, 2);
+    sama("bisa dinaikkan", P.risk({ hps: "1.000.000", pekerja: "10", risiko: "1" }).lv, 1);
+    sama("tidak bisa diturunkan", P.risk({ hps: "1.000.000", pekerja: "101", risiko: "0" }).lv, 2);
+
+    // pekerjaan fisik
+    var c = hit();
+    sama("keliling pagar", vol(c, "pagar"), 100);
+    sama("jumlah pagar seng", row(c, "pagar").jumlah, 46137700);
+    sama("bouwplank 1 m di luar bangunan", vol(c, "bouwplank"), 68);
+    sama("jumlah bouwplank", row(c, "bouwplank").jumlah, 68 * 68342);
+    sama("papan nama", row(c, "papan").jumlah, 701830);
+
+    // SMKK risiko kecil (Tabel III.1)
+    sama("petugas K3 = 1 orang x 4 bulan", vol(c, "k3petugas"), 4);
+    sama("helm = pekerja", vol(c, "helm"), 20);
+    sama("spanduk 1", vol(c, "spanduk"), 1);
+    sama("APAR 1", vol(c, "apar"), 1);
+    sama("rambu evakuasi 3", vol(c, "revak"), 3);
+    sama("larangan 4", vol(c, "rlarang"), 4);
+    sama("asuransi tidak ada di risiko kecil", row(c, "car"), null);
+    sama("konsultasi tidak ada di risiko kecil", row(c, "konsul"), null);
+    sama("tanpa peringatan minimum", has(c, /di bawah minimum/), false);
+
+    // SMKK sedang (Tabel III.2)
+    var s = hit({ pekerja: "80" });
+    sama("sedang: petugas 2 x 4", vol(s, "k3petugas"), 8);
+    sama("sedang: ahli muda", vol(s, "k3ahli"), 4);
+    sama("sedang: helm 80", vol(s, "helm"), 80);
+    sama("sedang: sepatu maksimal 50", vol(s, "sepatu"), 50);
+    sama("sedang: spanduk 3", vol(s, "spanduk"), 3);
+    sama("sedang: CAR 0,1% nilai", row(s, "car").jumlah, 2000000);
+    sama("sedang: APAR 3", vol(s, "apar"), 3);
+    // SMKK besar
+    var b = hit({ pekerja: "110" });
+    sama("besar: petugas 3 x 4", vol(b, "k3petugas"), 12);
+    sama("besar: ahli madya karena > 100 pekerja", vol(b, "k3madya"), 4);
+    sama("besar: helm 110", vol(b, "helm"), 110);
+    sama("besar: evakuasi 12", vol(b, "revak"), 12);
+    sama("besar: patroli 12", vol(b, "patroli"), 12);
+    sama("besar 70 pekerja: petugas 2", vol(hit({ pekerja: "70", angkat: true }), "k3petugas"), 8);
+
+    // ketinggian dan jalan
+    sama("tanpa pekerja di ketinggian", row(c, "harness"), null);
+    sama("harness = pekerja di ketinggian", vol(hit({ tinggi: "6" }), "harness"), 6);
+    sama("flagman bila dekat jalan", row(hit({ pekerja: "30", jalan: true }), "flagman") !== null, true);
+
+    // biaya umum mati secara bawaan
+    ["dok", "air", "listrik"].forEach(function (k) { sama(k + " mati", [row(c, k).on, row(c, k).jumlah], [false, 0]); });
+    sama("tidak ada peringatan ganda", has(c, /dua kali/), false);
+    sama("dokumentasi dinyalakan: peringatan ganda", has(hit({}, { dok: { on: true, harga: "1.000.000" } }), /dua kali/), true);
+
+    // mobilisasi
+    sama("mobilisasi", row(c, "mobalat").jumlah, 3343200);
+
+    // ganti nilai, pemeriksaan
+    var o = hit({}, { helm: { vol: "5" }, bouwplank: { vol: "2*(12+22)+1", harga: "70.000" } });
+    sama("volume diganti", vol(o, "helm"), 5);
+    sama("peringatan minimum", has(o, /di bawah minimum/), true);
+    sama("volume hitungan x harga diganti", row(o, "bouwplank").jumlah, 69 * 70000);
+    sama("SMKK dimatikan: peringatan", has(hit({}, { apar: { on: false } }), /di bawah minimum/), true);
+    var cs = P.blank(); cs.custom.push({ u: "Biaya tak terduga", s: "ls", vol: "1", harga: "1.000.000" });
+    sama("tak terduga dilarang", has(P.compute(cs), /tak terduga/i), true);
+    var c2 = P.blank(); c2.custom.push({ u: "Pompa dewatering", s: "bh", vol: "2", harga: "500.000" });
+    sama("baris tambahan dihitung", P.compute(c2).groups[2].rows.slice(-1)[0].jumlah, 1000000);
+    sama("harga kosong dihitung kurang", c.lack > 0 && row(c, "rlarang").kosong, true);
+    sama("total = jumlah semua baris", Math.round(c.total), Math.round(c.groups.reduce(function (a, g) { return a + g.rows.reduce(function (x, r) { return x + r.jumlah; }, 0); }, 0)));
+
+    // ke RAB
+    var rs = P.toRab(c);
+    sama("bagian RAB", rs.map(function (x) { return x.name; }), ["PEKERJAAN PERSIAPAN", "PENERAPAN SMKK"]);
+    AHSPRab.setBlock(rs);
+    var j1 = AHSPRab.compute(AHSPRab.project()), n1 = AHSPRab.count();
+    sama("jumlah RAB = total simulasi", Math.round(j1.jumlah), Math.round(c.total));
+    AHSPRab.add("HSPK-1.2.1.1.1-1", true); AHSPRab.setBlock(rs);
+    sama("dikirim ulang tidak menggandakan, baris lain tetap", AHSPRab.count(), n1 + 1);
+    AHSPRab.mount(document.getElementById("kotak"), {});
+    sama("tab RAB tergambar", document.querySelectorAll("#kotak .rabt tbody tr").length > n1, true);
+    var rp = AHSPRab.project();
+    var data = { name: rp.name, lokasi: rp.lokasi, ta: rp.ta, ppn: 11, c: AHSPRab.compute(rp) };
+    sama("PDF RAB", AHSPExport.buildRabPdf(data).getNumberOfPages() > 0, true);
+    sama("Excel RAB: lump sum tertulis", AHSPExport.buildRabWorkbook(data).getWorksheet("RAB").rowCount > n1, true);
+
+    // ekspor simulasi
+    var d = P.exportData(st(base), c);
+    var wb = AHSPExport.buildPersiapanWorkbook(d), ws = wb.getWorksheet("Persiapan");
+    sama("lembar Excel", wb.worksheets.map(function (x) { return x.name; }), ["Persiapan", "Dasar aturan"]);
+    sama("total Excel", Math.round(ws.getCell(ws.totalRef).value.result), Math.round(c.total));
+    sama("PDF simulasi", AHSPExport.buildPersiapanPdf(d).getNumberOfPages() > 0, true);
+
+    // tampilan
+    var box = document.createElement("div"); document.body.appendChild(box);
+    P.mount(box, {});
+    sama("tab tergambar", box.querySelectorAll("tr[data-k]").length > 40, true);
+    var f = box.querySelector('[data-inp="pekerja"]'); f.value = "30"; f.dispatchEvent(new Event("change", { bubbles: true }));
+    sama("mengubah pekerja menaikkan risiko", /SEDANG/.test(box.querySelector("[data-risk]").textContent), true);
+    sama("tersimpan", JSON.parse(localStorage.getItem("ahsp-persiapan")).inp.pekerja, "30");
+    P.load({ inp: { nama: "<img src=x onerror=alert(1)>" }, rows: {}, custom: [{ u: "<b>x</b>" }] });
+    sama("teks dari file tidak jadi HTML", box.querySelectorAll("img, td b.x").length, 0);
+  } catch (e) { gagal++; out.push("GAGAL error: " + e.message + "\n" + e.stack); }
+  localStorage.removeItem("ahsp-rab"); localStorage.removeItem("ahsp-persiapan");
+  document.getElementById("hasil").textContent = out.join("\n") + "\n" + (gagal ? gagal + " GAGAL" : "SEMUA LULUS (" + out.length + ")");
+})();
+</script></body></html>

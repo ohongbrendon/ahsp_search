@@ -107,6 +107,23 @@ Buka tab **Harga bahan, alat & upah**, lalu ketik misalnya `semen`, `excavator`,
 RAB tersimpan otomatis di browser ini saja. Pakai **Simpan file** (.json) untuk cadangan atau pindah komputer, lalu
 **Buka file** di komputer lain.
 
+## Simulasi biaya persiapan (tab Persiapan & SMKK)
+
+1. Isi data proyek di atas: ukuran bangunan dan lahan, lama pekerjaan, jumlah pekerja, dan nilai HPS.
+2. Volume pagar, bouwplank, dan kebutuhan SMKK terhitung sendiri. Tingkat risiko (kecil, sedang, besar) mengikuti
+   Permen PUPR 10/2021 Pasal 34 dan bisa dinaikkan, tidak bisa diturunkan.
+3. Setiap baris bisa dimatikan; volume dan harga bisa diganti. Kosongkan kotaknya untuk kembali ke angka otomatis.
+4. Kotak "Perlu diperiksa" memberi tahu bila SMKK di bawah minimum SE DJBK 47/2026 Lampiran III, bila ada baris yang
+   dilarang di HPS (biaya tak terduga, lain-lain, PPh), atau bila biaya bisa terhitung dua kali.
+5. **Masukkan ke RAB** mengisi bagian Pekerjaan Persiapan dan Penerapan SMKK. Bila diulang, hasil sebelumnya diganti.
+   **Unduh Excel** dan **Unduh PDF** memuat sumber harga dan dasar aturan.
+
+- Baris oranye belum punya harga di Perbup Bandung; isi dari survei. Jumlahnya masih kurang selama ada baris oranye.
+- Dokumentasi, air kerja, dan listrik kerja mati secara bawaan. Dokumentasi dan listrik sudah termasuk biaya umum
+  (Permen PUPR 8/2023 Lampiran A hal. 115).
+- Luas kantor 12 m2, rumah jaga 4 m2, dan gudang 9 m2 adalah asumsi.
+- Harga dan jumlah minimum tertulis di `persiapan.js`; ubah di sana bila aturan berganti.
+
 ## Sumber harga AHSP
 
 Berurutan, yang pertama ketemu dipakai (PDF-nya ada di `sumber_harga/`):
@@ -146,6 +163,8 @@ di AHSP per volume polybag), AC, genset, trafo, dan pompa dengan kapasitas yang 
 
 - `index.html`, `export.js`, `lib/`: halaman pencarian dan ekspor
 - `koreksi.js`: koreksi salah ketik
+- `rab.js`, `persiapan.js`: tab RAB dan tab Persiapan
+- `tests/`: buka `tests/persiapan.html` di browser (hitungan), jalankan `python tests/test_persiapan_harga.py` (harga)
 - `data.js`, `harga.js`: data hasil build (analisis; daftar harga)
 - `build_index.py`: membaca tabel PDF
 - `harga_toko.csv`: harga barang bermerek dari toko online dan distributor, dengan tautan dan tanggal cek
