@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Tes harga pembanding</title></head><body>
+<!-- Buka di browser, atau: msedge -headless -dump-dom tests/pembanding.html -->
+<pre id="hasil">BELUM SELESAI</pre><div id="kotak"></div>
+<script>var LAMA = localStorage.getItem("ahsp-survei-v1"); localStorage.removeItem("ahsp-survei-v1");</script>
+<script src="../harga.js"></script>
+<script src="../lib/exceljs.min.js"></script>
+<script src="../lib/jspdf.umd.min.js"></script>
+<script src="../lib/jspdf.plugin.autotable.min.js"></script>
+<script src="../export.js"></script>
+<script src="../pembanding.js"></script>
+<script>
+(function () {
+  var out = [], gagal = 0, B = window.AHSPPembanding;
+  function sama(nama, dapat, harap) {
+    var ok = JSON.stringify(dapat) === JSON.stringify(harap);
+    if (!ok) gagal++;
+    out.push((ok ? "ok    " : "GAGAL ") + nama + (ok ? "" : ": dapat " + JSON.stringify(dapat) + ", harusnya " + JSON.stringify(harap)));
+  }
+  function harga(p) { return B.dari(p).list.map(function (x) { return x.h; }); }
+  function klik(q) { var b = document.querySelector(q); if (!b) throw new Error("tidak ada " + q); b.click(); }
+  function isi(o) {
+    var f = document.querySelector("dialog form");
+    Object.keys(o).forEach(function (k) { f.elements[k].value = o[k]; });
+    f.querySelector("[type=submit]").click();
+  }
+  try {
+    ["85.000", "85000", "Rp 85.000,-", "85.000,00"].forEach(function (s) { sama("angka " + s, B.angka(s), 85000); });
+    sama("angka desimal", B.angka("1.250,5"), 1250.5);
+    ["", "abc", "85.00", "-5", "1,2,3", "85rb"].forEach(function (s) { sama("ditolak: " + s, isNaN(B.angka(s)), true); });
+
+    var tokoAsli = window.HARGA_TOKO;
+    window.HARGA_TOKO = [["Toko A", "Merek X", 110, "https://contoh.id/a", "2026-12-08"]];
+    var P = [["Semen <b>\"uji\"", 100, "P33", [[2, 0], [0, 1], [1, 2], [0, 3]]], ["Semen uji", 120, "P326", null], ["Semen mirip", 130, "KRW", null], ["Semen uji", 200, "NTB", null], ["Kosong", 50, "P33", null]]
+      .map(function (x, i) { return { i: i, cat: "bahan", name: x[0], _n: x[0].toLowerCase(), unit: "Zak", price: x[1], src: x[2], page: 5, info: "", url: "", pb: x[3] }; });
+    var box = document.getElementById("kotak");
+    function render() { box.innerHTML = B.bilah(P) + "<table>" + P.map(function (p) { return "<tr>" + B.kotak(p) + B.sel(p) + "</tr>"; }).join("") + "</table>"; }
+    B.mount({ box: box, prices: P, sumber: { P33: "Bandung 2027", P326: "Bandung 2026", KRW: "Karawang", NTB: "NTB" }, render: render, toast: function () {}, list: function () { return P; } });
+    render();
+    sama("urutan otomatis, paling banyak 3", harga(P[0]), [110, 120, 130]);
+    sama("rata-rata", B.dari(P[0]).rata, 120);
+    sama("selisih", B.dari(P[0]).selisih, 20);
+    sama("nama mirip diberi label", /Nama mirip: Semen mirip/.test(B.dari(P[0]).list[2].s), true);
+    sama("tanpa pembanding", B.dari(P[4]), { list: [], rata: null, selisih: null });
+    sama("selisih 20% tidak kuning", /pbbeda/.test(B.sel(P[0])), false);
+    sama("alat tanpa pembanding", /button/.test(B.sel({ cat: "alat" })), false);
+
+    klik('[data-pbsem="0"]');
+    sama("disembunyikan, pengganti naik", harga(P[0]), [120, 130, 200]);
+    sama("rata-rata 150 kuning", /pbbeda/.test(B.sel(P[0])), true);
+    klik('[data-pbisi="0"]');
+    klik("dialog [data-tampil]");
+    sama("ditampilkan lagi", harga(P[0]), [110, 120, 130]);
+    isi({ toko: "", harga: "90.000" }); sama("toko wajib", /nama toko/.test(document.querySelector(".pbpesan").textContent), true);
+    isi({ toko: "TB Uji", harga: "abc" }); sama("harga wajib", /belum terbaca/.test(document.querySelector(".pbpesan").textContent), true);
+    isi({ toko: "TB <img src=x>", harga: "90", tgl: "2026-12-27", kontak: "javascript:alert(1)" });
+    sama("survei paling depan", harga(P[0]), [90, 110, 120]);
+    sama("teks tidak jadi HTML, tautan hanya http", [box.querySelectorAll("img, td b b").length, B.dari(P[0]).list[0].url], [0, ""]);
+    sama("tersimpan di browser", JSON.parse(localStorage.getItem("ahsp-survei-v1"))[B.kunci(P[0])].survei[0].harga, 90);
+    klik('[data-pbisi="0"]'); klik("dialog [data-ubah]"); isi({ harga: "95,5" });
+    sama("diubah, bukan ditambah", harga(P[0]), [95.5, 110, 120]);
+    klik('[data-pbisi="0"]'); isi({ toko: "TB Jauh", harga: "9.000" });
+    sama("harga jauh diperingatkan", /satuannya/.test(document.querySelector(".pbpesan").textContent), true);
+    klik("dialog [data-hapus='1']"); klik("dialog [data-tutup]");
+    sama("dihapus", harga(P[0]), [95.5, 110, 120]);
+
+    var berkas = JSON.parse(JSON.stringify({ format: "ahsp-survei", versi: 1, barang: B.isi() }));
+    sama("buka file yang sama tidak menggandakan", B.gabung(berkas), 0);
+    sama("isi rusak dibuang", B.bersih({ "a|b": { survei: [{ toko: "x", harga: -1 }, null, { toko: "", harga: 5 }] }, "c": 1 }), {});
+    var salah = false; try { B.gabung({ format: "lain" }); } catch (e) { salah = true; } sama("file lain ditolak", salah, true);
+
+    var d = B.untukEkspor(P), ws = AHSPExport.buildSurveiWorkbook(d).getWorksheet("Survei harga");
+    sama("Excel harga", [ws.getCell("D5").value, ws.getCell("F5").value, ws.getCell("H5").value, ws.getCell("J5").value], [100, 95.5, 110, 120]);
+    sama("Excel rumus rata-rata", ws.getCell("L5").value.formula, 'IF(COUNT(F5,H5,J5)=0,"",AVERAGE(F5,H5,J5))');
+    sama("Excel rumus selisih", ws.getCell("M5").value.formula, 'IF(OR(COUNT(F5,H5,J5)=0,D5=0),"",(L5-D5)/D5)');
+    sama("Excel tanpa pembanding", [ws.getCell("F9").value, ws.getCell("L9").value.result || ""], [null, ""]);
+    sama("Excel tautan toko", ws.getCell("I5").value.hyperlink, "https://contoh.id/a");
+    sama("PDF", AHSPExport.buildSurveiPdf(d).getNumberOfPages(), 1);
+
+    // data asli
+    window.HARGA_TOKO = tokoAsli;
+    var H = window.HARGA_DATA, buruk = 0, ada = 0;
+    H.forEach(function (r) {
+      (r[12] || []).forEach(function (x) {
+        ada++;
+        var h = x[0] === 2 ? tokoAsli[x[1]] && tokoAsli[x[1]][2] : H[x[1]] && H[x[1]][0] === "bahan" && H[x[1]][4];
+        if (!(h >= r[4] / 5 && h <= r[4] * 5)) buruk++;
+      });
+    });
+    sama("pembanding data asli menunjuk harga yang wajar", [ada > 4000, buruk], [true, 0]);
+  } catch (e) { gagal++; out.push("GAGAL error: " + e.message + "\n" + e.stack); }
+  if (LAMA === null) localStorage.removeItem("ahsp-survei-v1"); else localStorage.setItem("ahsp-survei-v1", LAMA);
+  document.getElementById("hasil").textContent = out.join("\n") + "\n" + (gagal ? gagal + " GAGAL" : "SEMUA LULUS (" + out.length + ")");
+})();
+</script></body></html>

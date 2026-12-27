@@ -208,6 +208,21 @@
   .gbdlg { border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); padding: 16px; max-width: min(520px, 92vw); }
   .gbdlg::backdrop { background: rgba(0, 0, 0, .55); }
   .gbisi > img { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto 10px; border-radius: 8px; }
+  .prices.lebar { max-width: 1680px; }
+  .prices td.pb { min-width: 128px; max-width: 190px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .prices.lebar td.ur { min-width: 200px; }
+  .prices td.pbc { width: 28px; text-align: center; }
+  .prices td.pbbeda { background: var(--mark); }
+  .pblink { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 11.5px; font-weight: 400; cursor: pointer; text-decoration: underline; }
+  .pblink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pbbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+  .pbbar span { margin-right: auto; }
+  .pbform { display: grid; gap: 8px; min-width: min(420px, 80vw); }
+  .pbform h3 { margin: 6px 0 0; font-size: 14px; }
+  .pbform ul { margin: 0; padding-left: 18px; }
+  .pbform label { display: grid; gap: 3px; font-size: 12.5px; color: var(--muted); }
+  .pbform input { padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
+  .pbpesan { color: #c2410c; font-weight: 600; font-size: 12.5px; }
   .gbaksi { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
   .uses { color: var(--muted); font-size: 11.5px; line-height: 1.4; margin-top: 3px; }
   .uses ul { margin: 2px 0 0; padding-left: 16px; }
@@ -371,6 +386,7 @@
 <script src="koreksi.js"></script>
 <script src="gambar/sumber.js"></script>
 <script src="gambar.js"></script>
+<script src="pembanding.js"></script>
 <script>
 (function () {
   "use strict";
@@ -795,7 +811,7 @@
   var PRICES = (window.HARGA_DATA || []).map(function (r, i) {
     return { i: i, cat: r[0], name: r[1], group: r[2], unit: r[3], price: r[4], src: r[5], page: r[6], note: r[7],
       tk: r[11] === -1 ? 100 : typeof r[11] === "number" && r[11] >= 0 && TKDN[r[11]] ? TKDN[r[11]][1] : null, tks: r[11],
-      info: r[8] || "", url: /^https:\/\//.test(r[9] || "") ? r[9] : "", extra: !!r[10],
+      info: r[8] || "", url: /^https:\/\//.test(r[9] || "") ? r[9] : "", extra: !!r[10], pb: r[12],
       _n: normPrice(r[1]), _g: normPrice(r[2] + " " + CAT_WORDS[r[0]]) };
   });
   var pstate = { mode: "kerja", cat: "", outside: false, shown: 100 };
@@ -976,16 +992,20 @@
         (pstate.cat ? ', atau pilih <b>Semua</b>' : '') + '.</div>';
       return;
     }
-    $u.innerHTML = compSummary(groups);
+    pstate.list = list;
+    var tampil = list.slice(0, pstate.shown);
+    var pb = window.AHSPPembanding && tampil.some(function (p) { return p.cat === "bahan"; }) ? AHSPPembanding : null;
+    document.getElementById("prices").classList.toggle("lebar", !!pb);
+    $u.innerHTML = compSummary(groups) + (pb ? pb.bilah(list) : "");
     var gbr = window.AHSPGambar && list.slice(0, pstate.shown).some(function (p) { return p.cat === "bahan"; }) ? AHSPGambar.sel : null;
-    $t.innerHTML = '<div class="scroll"><table><thead><tr>' + (gbr ? '<th class="gb">Gambar</th>' : '') + '<th>Uraian</th><th>Jenis</th><th>Satuan</th><th>Harga (Rp)</th><th title="Perkiraan TKDN jenis barang">TKDN</th><th>Sumber</th></tr></thead><tbody>' +
-      list.slice(0, pstate.shown).map(function (p) {
-        return '<tr' + (p.note ? ' class="check-row"' : '') + '>' + (gbr ? gbr(p) : '') + '<td>' + highlight(p.name, groups) +
+    $t.innerHTML = '<div class="scroll"><table><thead><tr>' + (pb ? '<th class="pbc"></th>' : '') + (gbr ? '<th class="gb">Gambar</th>' : '') + '<th>Uraian</th><th>Jenis</th><th>Satuan</th><th>Harga (Rp)</th>' + (pb ? pb.kepala() : '') + '<th title="Perkiraan TKDN jenis barang">TKDN</th><th>Sumber</th></tr></thead><tbody>' +
+      tampil.map(function (p) {
+        return '<tr' + (p.note ? ' class="check-row"' : '') + '>' + (pb ? pb.kotak(p) : '') + (gbr ? gbr(p) : '') + '<td class="ur">' + highlight(p.name, groups) +
           (p.group && normPrice(p.group) !== p._n ? '<div class="src">' + escapeHtml(p.group) + '</div>' : '') +
           (p.note ? '<div class="src"><b>Periksa:</b> ' + escapeHtml(p.note) + '</div>' : '') +
           (p.info ? '<div class="src">' + escapeHtml(p.info) + '</div>' : '') + usesHtml(p) +
           '</td><td class="k"><span class="badge b-' + p.cat + '">' + CAT[p.cat] + '</span></td><td class="k">' + escapeHtml(p.unit) +
-          '</td><td class="h">' + p.price.toLocaleString("id-ID") + '</td>' + tkdnCell(p) + '<td class="src">' + (p.url ? '<a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener noreferrer">' + SRC_SHORT[p.src] + '</a>' : SRC_SHORT[p.src]) +
+          '</td><td class="h">' + p.price.toLocaleString("id-ID") + '</td>' + (pb ? pb.sel(p) : '') + tkdnCell(p) + '<td class="src">' + (p.url ? '<a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener noreferrer">' + SRC_SHORT[p.src] + '</a>' : SRC_SHORT[p.src]) +
           (p.page ? ', hal. ' + p.page : '') + '</td></tr>';
       }).join("") + '</tbody></table></div>';
     if (list.length > pstate.shown) {
@@ -1022,6 +1042,17 @@
       openJob: openJob,
       onChange: function (n) { document.getElementById("rabCount").textContent = n ? " (" + n + ")" : ""; }
     });
+  }
+  if (window.AHSPPembanding) {
+    AHSPPembanding.mount({ box: document.getElementById("prices"), prices: PRICES, sumber: SRC_SHORT, toast: toast,
+      list: function () { return pstate.list || []; },
+      render: function () { // gambar ulang tanpa menggeser tabel
+        var a = document.querySelector("#priceTable .scroll"), x = a ? a.scrollLeft : 0, y = window.scrollY;
+        runPrices();
+        var b = document.querySelector("#priceTable .scroll");
+        if (b) b.scrollLeft = x;
+        window.scrollTo(window.scrollX, y);
+      } });
   }
   if (window.AHSPPersiapan) AHSPPersiapan.mount(document.getElementById("pspBox"), { toast: toast });
 

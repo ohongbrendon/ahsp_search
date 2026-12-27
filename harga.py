@@ -123,7 +123,29 @@ def read_toko():
     with open(path, encoding="utf-8-sig", newline="") as f:
         lines = f.read().splitlines()
     return [r for r in csv.DictReader(lines, delimiter=";" if ";" in lines[0] else ",")
-            if re.sub(r"\D", "", r["harga"])]
+            if re.sub(r"\D", "", r["harga"]) and not r.get("untuk")]
+
+
+def read_toko_pembanding():
+    """Baris harga_toko.csv yang kolom 'untuk'-nya terisi: harga per toko untuk barang yang sudah ada di daftar harga
+    (beberapa nama dipisah '|'). Hanya jadi pembanding, tidak tampil sebagai baris sendiri."""
+    path = os.path.join(HERE, "harga_toko.csv")
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        lines = f.read().splitlines()
+    out = []
+    for r in csv.DictReader(lines, delimiter=";" if ";" in lines[0] else ","):
+        toko = []
+        for i in "123":
+            harga = re.sub(r"\D", "", r.get("harga" + i) or "")
+            if r.get("toko" + i) and harga:
+                link = r.get("tautan" + i) or ""
+                toko.append([r["toko" + i].strip(), r.get("ket" + i) or "", int(harga),
+                             link if link.startswith("https://") else "", r.get("tanggal" + i) or ""])
+        out += [{"untuk": u.strip(), "satuan": r["satuan"], "toko": toko}
+                for u in (r.get("untuk") or "").split("|") if u.strip() and toko]
+    return out
 
 
 def load_ssh():

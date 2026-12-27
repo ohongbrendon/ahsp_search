@@ -95,6 +95,28 @@ Buka tab **Harga bahan, alat & upah**, lalu ketik misalnya `semen`, `excavator`,
   perlu internet).
 - Obat, makanan, honor kegiatan, dan perjalanan dinas tidak dimasukkan. Pembagian kategori ada di `KATEGORI` (`harga.py`).
 
+### Tiga harga pembanding
+
+Tiap bahan punya kolom **Pembanding 1-3**, **Rata-rata**, dan **Selisih** = (rata-rata - harga utama) / harga utama. Selisih
+lebih dari 30% diberi warna kuning. Pembanding hanya untuk melihat; harga AHSP, HSPK, dan RAB tidak berubah.
+
+- Urutannya: survei sendiri, toko di Jawa Barat, Bandung TA 2026, Karawang, Salatiga, NTB, Banyumas. Satuan dan ukurannya harus sama.
+  Pembanding bertanda "Nama mirip" berasal dari nama yang tidak persis sama, jadi periksa barangnya.
+- **+ Pembanding** membuka formulir survei: toko, harga, tanggal, tautan/telepon/alamat, catatan. Mengubah atau menghapusnya lewat **Atur**
+  atau **+ Pembanding** di baris yang sama.
+- **sembunyikan** membuang pembanding yang tidak cocok; pembanding berikutnya naik. Tampilkan lagi lewat formulir yang sama.
+- **Unduh Excel** / **Unduh PDF** memuat bahan yang dicentang, atau semua bahan hasil pencarian bila tidak ada yang dicentang. Di Excel,
+  sel kuning boleh diubah; rata-rata dan selisihnya ikut berubah.
+- Survei tersimpan di browser ini saja. **Simpan survei** membuat file .json untuk cadangan; **Buka survei** menambahkan isinya.
+
+Kebanyakan bahan belum punya 3 pembanding. Dari 4.537 bahan Bandung TA 2027: 62 punya 3 atau lebih, 765 punya 2, 1.786 punya 1, dan
+1.924 belum punya. Harga toko baru dari dua toko: Metrosteel (Bandung) dan Mitra Hi Steel (Bekasi). Bahan yang paling sering dipakai
+tetapi belum lengkap ada di `toko_belum_ada.csv` (dibuat ulang setiap build).
+
+Menambah harga toko untuk semua pengguna: tambah baris di `harga_toko.csv`. Isi `untuk` dengan nama bahan persis seperti di tabel (beberapa
+nama dipisah `|`), `satuan` yang sama, lalu `toko1`, `ket1` (merek/ukuran), `harga1`, `tautan1`, `tanggal1`, sampai toko ke-3. Lalu
+jalankan `python build_index.py --cache`; nama yang tidak ketemu ditulis di layar.
+
 ### Foto bahan
 
 Foto di `gambar/` berasal dari Wikimedia Commons dan sudah diperkecil. Lisensinya CC0, domain publik, CC BY, atau CC BY-SA.
@@ -176,11 +198,13 @@ di AHSP per volume polybag), AC, genset, trafo, dan pompa dengan kapasitas yang 
 - `index.html`, `export.js`, `lib/`: halaman pencarian dan ekspor
 - `koreksi.js`: koreksi salah ketik
 - `rab.js`, `persiapan.js`: tab RAB dan tab Persiapan
+- `pembanding.js`, `pembanding.py`: tiga harga pembanding (tampilan dan survei; pencocokan saat build)
 - `gambar.js`, `gambar/`: foto contoh per jenis bahan dan sumbernya
-- `tests/`: buka `tests/persiapan.html` (hitungan) dan `tests/gambar.html` (foto bahan) di browser, jalankan `python tests/test_persiapan_harga.py` (harga)
+- `tests/`: buka `tests/persiapan.html` (hitungan) `tests/pembanding.html` (harga pembanding), dan `tests/gambar.html` (foto bahan) di browser, jalankan `python tests/test_persiapan_harga.py` (harga)
 - `data.js`, `harga.js`: data hasil build (analisis; daftar harga)
 - `build_index.py`: membaca tabel PDF
-- `harga_toko.csv`: harga barang bermerek dari toko online dan distributor, dengan tautan dan tanggal cek
+- `harga_toko.csv`: harga barang bermerek dan harga pembanding dari toko, dengan tautan dan tanggal cek
+- `toko_belum_ada.csv`: bahan yang paling sering dipakai tetapi pembandingnya belum lengkap
 - `harga.py`, `harga_padanan.py`: pengisian harga dan daftar padanan nama yang diperiksa manual
 - `tkdn.py`, `ambil_tkdn.py`, `tkdn.csv`, `tkdn_produk.csv`: perkiraan TKDN dan datanya
 

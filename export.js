@@ -765,7 +765,97 @@
     return Promise.resolve();
   }
 
-  window.AHSPExport = { toExcel: toExcel, toPdf: toPdf, buildWorkbook: buildWorkbook, buildPdf: buildPdf, sumKind: sumKind, priceSource: priceSource,
+  // ------------------------------------------------------- Survei harga
+  // d = AHSPPembanding.untukEkspor: { tgl, rows: [{nama, satuan, harga, sumber, pb: [{h, s, url}]}] }
+  var SRV_CATATAN = "Selisih = (rata-rata pembanding - harga utama) / harga utama; kuning bila lebih dari 30%. Pembanding dari daerah atau tahun lain " +
+    "dan harga toko belum tentu sama dengan harga di lokasi pekerjaan. Kosong berarti belum ada pembanding dengan ukuran dan satuan yang sama.";
+  function srvRata(x) { return x.pb.length ? x.pb.reduce(function (a, p) { return a + p.h; }, 0) / x.pb.length : null; }
+
+  function buildSurveiWorkbook(d) {
+    var wb = new ExcelJS.Workbook();
+    wb.calcProperties.fullCalcOnLoad = true;
+    var ws = wb.addWorksheet("Survei harga", {
+      pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+        margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } }
+    });
+    [5, 42, 9, 15, 26, 15, 30, 15, 30, 15, 30, 15, 10].forEach(function (w, i) { ws.getColumn(i + 1).width = w; });
+    ws.lastCol = 13;
+    ws.getCell("A1").value = "SURVEI HARGA BAHAN"; ws.getCell("A1").font = { bold: true, size: 14, color: { argb: NAVY } };
+    ws.getCell("A2").value = "Tanggal: " + d.tgl + ". Sel kuning boleh diubah; rata-rata dan selisih ikut berubah.";
+    ws.getCell("A2").font = { size: 9, color: { argb: "FF667085" } };
+    var h = ws.getRow(4);
+    ["No", "Uraian", "Satuan", "Harga utama (Rp)", "Sumber harga utama", "Pembanding 1 (Rp)", "Sumber 1", "Pembanding 2 (Rp)", "Sumber 2",
+      "Pembanding 3 (Rp)", "Sumber 3", "Rata-rata (Rp)", "Selisih"].forEach(function (t, i) {
+      var c = h.getCell(i + 1); c.value = t; c.font = { bold: true, color: { argb: "FFFFFFFF" } }; fill(c, NAVY);
+      c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+    });
+    h.height = 30; border(h);
+    ws.views = [{ showGridLines: false, state: "frozen", xSplit: 2, ySplit: 4 }];
+    ws.pageSetup.printTitlesRow = "4:4";
+    d.rows.forEach(function (x, i) {
+      var r = i + 5, w = ws.getRow(r), rata = srvRata(x), n = "COUNT(F" + r + ",H" + r + ",J" + r + ")", baris = Math.ceil(x.nama.length / 40);
+      w.getCell(1).value = i + 1; w.getCell(2).value = x.nama; w.getCell(3).value = x.satuan; w.getCell(4).value = x.harga; w.getCell(5).value = x.sumber;
+      [0, 1, 2].forEach(function (k) {
+        var p = x.pb[k], a = w.getCell(6 + k * 2), b = w.getCell(7 + k * 2);
+        fill(a, INPUT); fill(b, INPUT);
+        if (!p) return;
+        a.value = p.h; b.value = p.url ? { text: p.s, hyperlink: p.url } : p.s;
+        baris = Math.max(baris, Math.ceil(p.s.length / 32));
+      });
+      w.getCell(12).value = { formula: "IF(" + n + "=0,\"\",AVERAGE(F" + r + ",H" + r + ",J" + r + "))", result: rata === null ? "" : rata };
+      w.getCell(13).value = { formula: "IF(OR(" + n + "=0,D" + r + "=0),\"\",(L" + r + "-D" + r + ")/D" + r + ")", result: rata === null ? "" : (rata - x.harga) / x.harga };
+      [4, 6, 8, 10, 12].forEach(function (j) { w.getCell(j).numFmt = MONEY; w.getCell(j).alignment = { vertical: "middle" }; });
+      w.getCell(13).numFmt = "+0.0%;-0.0%;0.0%"; w.getCell(13).alignment = { vertical: "middle" };
+      [1, 3].forEach(function (j) { w.getCell(j).alignment = { horizontal: "center", vertical: "middle" }; });
+      [2, 5, 7, 9, 11].forEach(function (j) { w.getCell(j).alignment = { wrapText: true, vertical: "middle" }; });
+      [5, 7, 9, 11].forEach(function (j) { w.getCell(j).font = { size: 9, color: { argb: w.getCell(j).value && w.getCell(j).value.hyperlink ? "FF1D4ED8" : "FF1C2230" } }; });
+      border(w); w.height = 13 * Math.max(baris, 2) + 3;
+    });
+    var last = d.rows.length + 4;
+    ws.addConditionalFormatting({ ref: "M5:M" + last, rules: [{ type: "expression", priority: 1, formulae: ["AND(ISNUMBER(M5),ABS(M5)>0.3)"],
+      style: { fill: { type: "pattern", pattern: "solid", bgColor: { argb: "FFFFE58A" } } } }] });
+    ws.mergeCells(last + 2, 1, last + 2, 13);
+    var c = ws.getCell(last + 2, 1); c.value = SRV_CATATAN; c.alignment = { wrapText: true, vertical: "top" }; c.font = { size: 9, italic: true, color: { argb: "FF667085" } };
+    ws.getRow(last + 2).height = 28;
+    return wb;
+  }
+  function surveiExcel(d) {
+    return buildSurveiWorkbook(d).xlsx.writeBuffer().then(function (buf) {
+      download(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Survei harga " + d.tgl + ".xlsx");
+    });
+  }
+
+  function buildSurveiPdf(d) {
+    var doc = new jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "landscape" }), L = 12, W = 273;
+    doc.setTextColor(31, 58, 95).setFont("helvetica", "bold").setFontSize(13).text("SURVEI HARGA BAHAN", L, 15);
+    doc.setFontSize(9).setFont("helvetica", "normal").setTextColor(102, 112, 133).text("Tanggal: " + d.tgl, L, 20.5);
+    doc.autoTable({
+      startY: 24, margin: { left: L, right: L, bottom: 14 }, theme: "grid", rowPageBreak: "avoid",
+      head: [["No", "Uraian", "Sat", "Harga utama (Rp)", "Pembanding 1 (Rp)", "Pembanding 2 (Rp)", "Pembanding 3 (Rp)", "Rata-rata (Rp)", "Selisih"]],
+      body: d.rows.map(function (x, i) {
+        var rata = srvRata(x), s = rata === null ? null : (rata - x.harga) / x.harga * 100;
+        function sel(p) { return p ? rp(p.h) + "\n" + pdfText(p.s) : "-"; }
+        return [i + 1, pdfText(x.nama), pdfText(x.satuan), sel({ h: x.harga, s: x.sumber }), sel(x.pb[0]), sel(x.pb[1]), sel(x.pb[2]), rata === null ? "-" : rp(rata),
+          { content: s === null ? "-" : (s > 0 ? "+" : "") + s.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + "%", styles: s !== null && Math.abs(s) > 30 ? { fillColor: [255, 229, 138] } : {} }];
+      }),
+      styles: { font: "helvetica", fontSize: 7.4, cellPadding: 1.2, lineColor: [184, 194, 204], lineWidth: 0.15, textColor: [28, 34, 48], valign: "top", overflow: "linebreak" },
+      headStyles: { fillColor: [31, 58, 95], textColor: 255, halign: "center" },
+      columnStyles: { 0: { cellWidth: 9, halign: "center" }, 1: { cellWidth: 55 }, 2: { cellWidth: 14, halign: "center" }, 3: { cellWidth: 36 }, 4: { cellWidth: 40 }, 5: { cellWidth: 40 }, 6: { cellWidth: 40 },
+        7: { cellWidth: 23, halign: "right" }, 8: { cellWidth: 16, halign: "right" } }
+    });
+    var y = doc.lastAutoTable.finalY + 5;
+    if (y > 192) { doc.addPage(); y = 16; }
+    doc.setFontSize(8).setFont("helvetica", "normal").setTextColor(102, 112, 133).text(doc.splitTextToSize(SRV_CATATAN, W), L, y);
+    for (var p = 1, n = doc.getNumberOfPages(); p <= n; p++) {
+      doc.setPage(p).setFontSize(7.5).setTextColor(102, 112, 133).text("Survei harga bahan", L, 203);
+      doc.text(p + " / " + n, L + W, 203, { align: "right" });
+    }
+    return doc;
+  }
+  function surveiPdf(d) { download(buildSurveiPdf(d).output("blob"), "Survei harga " + d.tgl + ".pdf"); return Promise.resolve(); }
+
+  window.AHSPExport = {
+    surveiExcel: surveiExcel, surveiPdf: surveiPdf, buildSurveiWorkbook: buildSurveiWorkbook, buildSurveiPdf: buildSurveiPdf, toExcel: toExcel, toPdf: toPdf, buildWorkbook: buildWorkbook, buildPdf: buildPdf, sumKind: sumKind, priceSource: priceSource,
     rabExcel: rabExcel, rabPdf: rabPdf, buildRabWorkbook: buildRabWorkbook, buildRabPdf: buildRabPdf,
     persiapanExcel: persiapanExcel, persiapanPdf: persiapanPdf, buildPersiapanWorkbook: buildPersiapanWorkbook, buildPersiapanPdf: buildPersiapanPdf };
 })();
