@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Tes foto bahan</title></head><body>
+<!-- Buka di browser, atau: msedge -headless -allow-file-access-from-files -dump-dom tests/gambar.html -->
+<pre id="hasil">BELUM SELESAI</pre>
+<script src="../harga.js"></script>
+<script src="../gambar/sumber.js"></script>
+<script src="../gambar.js"></script>
+<script>
+(function () {
+  var out = [], gagal = 0, G = window.AHSPGambar, S = window.GAMBAR_SUMBER, pola = {};
+  function sama(nama, dapat, harap) {
+    var ok = JSON.stringify(dapat) === JSON.stringify(harap);
+    if (!ok) gagal++;
+    out.push((ok ? "ok    " : "GAGAL ") + nama + (ok ? "" : ": dapat " + JSON.stringify(dapat) + ", harusnya " + JSON.stringify(harap)));
+  }
+  // jenis yang dikenali, walau fotonya belum ada
+  function jenis(n, k) {
+    for (var i = 0; i < G.JENIS.length; i++) { var j = G.JENIS[i]; if (j[2].test(n) && (!j[3] || j[3].test(k || ""))) return j[0]; }
+    return null;
+  }
+  [["Polos Diameter 10 mm", "Besi Beton", "besi-polos"], ["Ulir (D.16mm, Panjang = 12m)", "Beton", "besi-ulir"],
+    ["Besi Beton 13 Ulir", "", "besi-ulir"], ["Besi Hollow 50x50x3mm", "Besi", "hollow"], ["4x4 cm tbl 0.4 mm", "Hollow", "hollow"],
+    ["Wf 200 X 100 X 5,5 X 8 Mm", "Besi", "wf"], ["Besi Siku 40.40.4", "Besi", "siku"], ["Pintu sorong baja dengan roda gigi", "", null],
+    ["Fitting Pipa PVC AW Elbow \u00bd\", D=22 Mm", "Upvc Fitter", "elbow-pvc"], ["Fitting E27", "", "fitting-lampu"],
+    ["Pipa PVC AW 3\"", "", "pipa-pvc"], ["Pipa Galvanis 2.5\"", "", "pipa-galvanis"], ["Klem Pipa GI, 2\"", "", "klem-pipa"],
+    ["Bata Merah Bakar Kelas I", "Batu", "bata-merah"], ["Bata Ringan Tebal 10cm", "Batu", "bata-ringan"],
+    ["Batu Kali Pecah Mesin uk. 3 cm - 5 cm", "", "batu-pecah"], ["Batu Belah", "Batu", "batu-belah"],
+    ["tebal 9 mm", "Multiplek", "triplek"], ["Kaso Baja Ringan C75 Tebal 0.75mm", "Baja", "baja-ringan"], ["Kaso-kaso 5 x 7cm", "Kayu", "kaso"],
+    ["Rambutan T = 1 m", "", null], ["Grease Trap", "", null], ["Paku Payung", "Paku", "paku-payung"], ["5 s/d 7 Cm", "Paku", "paku"],
+    ["Cat Tembok ICI Interior", "Cat", "cat-tembok"], ["Uk. 30x30cm", "Keramik", "keramik"], ["Nok Genteng Metal Panjang 100cm", "", null],
+    ["Solar Power Offgrid - 1 KW", "", null], ["Elektroda EKG", "", null]
+  ].forEach(function (t) { sama(t[0] + " [" + t[1] + "]", jenis(t[0], t[1]), t[2]); });
+
+  // semua foto punya pencipta, lisensi bebas, dan tautan; tidak ada foto yatim
+  var ids = {}; G.JENIS.forEach(function (j) { ids[j[0]] = 1; });
+  Object.keys(S).forEach(function (k) {
+    if (!ids[k]) sama("foto dipakai: " + k, false, true);
+    if (!/^(CC0|CC BY(-SA)? \d|Public domain)/i.test(S[k][1])) sama("lisensi bebas: " + k, S[k][1], "CC/PD");
+    if (!/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(S[k][2])) sama("tautan: " + k, S[k][2], "commons");
+  });
+  // sel aman dari HTML di nama
+  sama("nama di-escape", /<img src=x/.test(G.sel({ cat: "bahan", name: "Semen <img src=x onerror=1>", group: "" })), false);
+  sama("bukan bahan: kosong", G.sel({ cat: "upah", name: "Semen", group: "" }), '<td class="gb"></td>');
+
+  var B = (window.HARGA_DATA || []).filter(function (r) { return r[0] === "bahan"; });
+  var D = B.filter(function (r) { return r[5] === "P32" || r[5] === "P33" || r[5] === "TKO"; });
+  function ada(l) { return l.filter(function (r) { return G.cari(r[1], r[2]); }).length; }
+  out.push("bahan berfoto: Bandung TA 2027 + toko " + ada(D) + " dari " + D.length + "; semua " + ada(B) + " dari " + B.length);
+
+  var L = Object.keys(S), sisa = L.length;
+  function selesai() {
+    document.getElementById("hasil").textContent = out.join("\n") + "\n\n" + (gagal ? gagal + " GAGAL" : "SEMUA LULUS") + " (" + L.length + " foto)";
+  }
+  if (!sisa) selesai();
+  L.forEach(function (k) {
+    var im = new Image();
+    im.onload = function () { if (Math.max(im.naturalWidth, im.naturalHeight) < 150) sama("ukuran foto (sisi terpanjang) " + k, Math.max(im.naturalWidth, im.naturalHeight), ">=150"); if (!--sisa) selesai(); };
+    im.onerror = function () { sama("foto ada: " + k, false, true); if (!--sisa) selesai(); };
+    im.src = "../gambar/" + k + ".jpg";
+  });
+})();
+</script></body></html>

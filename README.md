@@ -90,7 +90,19 @@ Buka tab **Harga bahan, alat & upah**, lalu ketik misalnya `semen`, `excavator`,
   di suatu analisis juga diberi daftar "Dipakai di N pekerjaan". Klik kodenya untuk membuka rincian di tab Pekerjaan.
   Bawaannya hanya edisi TA 2027; centang kotak daerah lain untuk ikut menampilkan TA 2026.
 - Baris kuning: harga Bandung berbeda lebih dari 5 kali dari Karawang.
+- Kolom **Gambar** (hanya bahan) berisi foto contoh **jenis** barangnya; klik untuk memperbesar. Merek, ukuran, dan warnanya
+  bisa berbeda dari barang di baris itu. Bahan yang jenisnya belum punya foto diberi tautan **Cari foto** (Google Gambar,
+  perlu internet).
 - Obat, makanan, honor kegiatan, dan perjalanan dinas tidak dimasukkan. Pembagian kategori ada di `KATEGORI` (`harga.py`).
+
+### Foto bahan
+
+Foto di `gambar/` berasal dari Wikimedia Commons dan sudah diperkecil. Lisensinya CC0, domain publik, CC BY, atau CC BY-SA.
+Pencipta, lisensi, dan halaman asal tiap foto ada di `gambar/sumber.js` dan tampil di bawah foto yang diperbesar;
+keterangan itu harus ikut bila foto dibagikan.
+
+Mengganti atau menambah foto: simpan `gambar/<id>.jpg` (sisi terpanjang sekitar 400 px), isi sumbernya di
+`gambar/sumber.js`, dan untuk jenis baru tambah satu baris di `JENIS` (`gambar.js`). Lalu buka `tests/gambar.html`.
 
 ## Menyusun RAB (tab RAB / Estimasi biaya)
 
@@ -164,7 +176,8 @@ di AHSP per volume polybag), AC, genset, trafo, dan pompa dengan kapasitas yang 
 - `index.html`, `export.js`, `lib/`: halaman pencarian dan ekspor
 - `koreksi.js`: koreksi salah ketik
 - `rab.js`, `persiapan.js`: tab RAB dan tab Persiapan
-- `tests/`: buka `tests/persiapan.html` di browser (hitungan), jalankan `python tests/test_persiapan_harga.py` (harga)
+- `gambar.js`, `gambar/`: foto contoh per jenis bahan dan sumbernya
+- `tests/`: buka `tests/persiapan.html` (hitungan) dan `tests/gambar.html` (foto bahan) di browser, jalankan `python tests/test_persiapan_harga.py` (harga)
 - `data.js`, `harga.js`: data hasil build (analisis; daftar harga)
 - `build_index.py`: membaca tabel PDF
 - `harga_toko.csv`: harga barang bermerek dari toko online dan distributor, dengan tautan dan tanggal cek
