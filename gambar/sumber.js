@@ -22,7 +22,7 @@ window.GAMBAR_SUMBER = {
   "barrier": ["Henning Schlottmann (User:H-stt)", "CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Heckenstaller-trog_jersey_barriers_IMG_1010b.JPG"],
   "bata-merah": ["Tomascastelazo", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Fallen_bricks.jpg"],
   "bata-ringan": ["Leo Miregalitheo", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Mau--_Yton_Steine_auf_Palette.jpg"],
-  "batako": ["Kolforn (Kolforn) I'd appreciate if you could mail me (Kolforn@gmail.com) if you", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:-2019-11-29_Block_%26_Beam_floor_blocks,_Trimingham.JPG"],
+  "batako": ["Kolforn", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:-2019-11-29_Block_%26_Beam_floor_blocks,_Trimingham.JPG"],
   "baterai": ["Lead holder", "CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:AA_AAA_AAAA_A23_battery_comparison-1.jpg"],
   "bathtub": ["L.M.Arias", "CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:1rm60rt0t_rtbcwh.jpg"],
   "batu-alam": ["boberger", "Public domain", "https://commons.wikimedia.org/wiki/File:Ekebergsmarmor_Folksam01.jpg"],
