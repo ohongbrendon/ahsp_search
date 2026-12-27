@@ -109,13 +109,15 @@ lebih dari 30% diberi warna kuning. Pembanding hanya untuk melihat; harga AHSP, 
   sel kuning boleh diubah; rata-rata dan selisihnya ikut berubah.
 - Survei tersimpan di browser ini saja. **Simpan survei** membuat file .json untuk cadangan; **Buka survei** menambahkan isinya.
 
-Kebanyakan bahan belum punya 3 pembanding. Dari 4.537 bahan Bandung TA 2027: 62 punya 3 atau lebih, 765 punya 2, 1.786 punya 1, dan
-1.924 belum punya. Harga toko baru dari dua toko: Metrosteel (Bandung) dan Mitra Hi Steel (Bekasi). Bahan yang paling sering dipakai
-tetapi belum lengkap ada di `toko_belum_ada.csv` (dibuat ulang setiap build).
+Kebanyakan bahan belum punya 3 pembanding. Dari 4.537 bahan Bandung TA 2027: 89 punya 3 atau lebih, 769 punya 2, 1.767 punya 1, dan
+1.912 belum punya. Harga toko dari empat toko Jawa Barat yang alamat dan harganya terbuka: Metrosteel dan Dunia Material (Bandung), Mitra
+Hi Steel dan Optima Glass (Bekasi). Harga Dunia Material memakai pesanan minimal (tertulis di keterangannya) dan belum tentu termasuk
+ongkos kirim. Harga per kg semen, perekat, dan besi dihitung dari harga per zak atau per batang. Bahan yang paling sering dipakai tetapi
+belum lengkap ada di `toko_belum_ada.csv` (dibuat ulang setiap build).
 
 Menambah harga toko untuk semua pengguna: tambah baris di `harga_toko.csv`. Isi `untuk` dengan nama bahan persis seperti di tabel (beberapa
 nama dipisah `|`), `satuan` yang sama, lalu `toko1`, `ket1` (merek/ukuran), `harga1`, `tautan1`, `tanggal1`, sampai toko ke-3. Lalu
-jalankan `python build_index.py --cache`; nama yang tidak ketemu ditulis di layar.
+jalankan `python build_index.py --cache`; nama yang tidak ketemu ditulis di layar. Harga yang bedanya lebih dari 5 kali dari harga utama tidak dipakai.
 
 ### Foto bahan
 

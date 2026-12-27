@@ -92,7 +92,8 @@ def hitung(prices, toko):
                            and not (ur != info[j][5] and sorted(ur) == sorted(info[j][5]))
                            and RENTANG[0] <= prices[j][4] / r[4] <= RENTANG[1])
         kunci = squash(r[1]), u
-        hasil = [(0, 0, 0, 2, k) for k in untuk.get(kunci, [])]
+        hasil = [(0, 0, 0, 2, k) for k in untuk.get(kunci, [])
+                 if RENTANG[0] <= daftar[k][2] / r[4] <= RENTANG[1]]
         dipakai.add(kunci)
         if w:
             sama = [j for j in exact[w, n, u] if j != i and cocok(j)]

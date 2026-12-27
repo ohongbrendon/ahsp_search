@@ -21,4 +21,8 @@ cek("harga lebih dari 5 kali tidak dipakai", [b("Pasir Beton", "M3", 300, "P32")
 cek("ukuran terbalik tidak dipakai", [b("U-ditch 60 x 80", "Buah", 300, "P32"), b("U-ditch 80 x 60", "Buah", 310, "KRW")], [])
 cek("minyak cat bukan cat minyak", [b("Minyak Cat", "Kg", 300, "P32"), b("Cat Minyak", "Kg", 310, "KRW")], [])
 cek("pipa 1 1/4 bukan 1 inci", [b('Pipa Galvanis 1 ¼"', "Batang", 300, "P32"), b('Pipa Galvanis 1"', "Batang", 310, "KRW")], [])
+rows = [b("Mortar", "Kg", 4900, "P32"), b("Mortar", "Kg", 113900, "KRW")]
+pembanding.hitung(rows, [{"untuk": "Mortar", "satuan": "Kg", "toko": [["Toko A", "", 2200, "", ""]]}])
+assert rows[0][12] == [[2, 0]] and rows[1][12] is None, rows
+print("ok    harga toko dipakai, kecuali lebih dari 5 kali bedanya")
 print("SEMUA LULUS")
