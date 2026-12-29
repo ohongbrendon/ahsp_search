@@ -22,6 +22,7 @@ from multiprocessing import Pool
 
 import asb
 import harga
+import harga_daerah
 import pembanding
 import tkdn
 
@@ -474,6 +475,7 @@ def main():
         if tk is None and r[0] == "bahan" and r[2]:  # nama terpotong di PDF ("Polos Diameter 6 mm"): pakai kelompoknya
             tk = tkdn.for_material(r[2], jenis)[1]
         r.append(tkdn.UPAH if r[0] == "upah" else tk)
+    harga_daerah.tambahkan(prices)
     toko, stat_p, lepas = pembanding.hitung(prices, harga.read_toko_pembanding())
     if lepas:
         print("harga_toko.csv: nama di kolom 'untuk' tidak ketemu di daftar harga: " + "; ".join(lepas))
@@ -481,6 +483,7 @@ def main():
     print("Harga pembanding bahan Bandung TA 2027: " + ", ".join(
         f"{stat_p[k]} bahan punya {k}{' atau lebih' if k == 3 else ''}" for k in (3, 2, 1, 0)) + f" (dari {n_bdg})")
     pembanding.tulis_belum(prices, data, os.path.join(HERE, "toko_belum_ada.csv"))
+    prices = harga_daerah.buang(prices)
     out_price = os.path.join(os.path.dirname(os.path.abspath(args.out)), "harga.js")
     with open(out_price, "w", encoding="utf-8") as f:
         f.write("// Dibuat otomatis oleh build_index.py. Jangan diedit manual.\n")
