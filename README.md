@@ -111,13 +111,13 @@ lebih dari 30% diberi warna kuning. Pembanding hanya untuk melihat; harga AHSP, 
   sel kuning boleh diubah; rata-rata dan selisihnya ikut berubah.
 - Survei tersimpan di browser ini saja. **Simpan survei** membuat file .json untuk cadangan; **Buka survei** menambahkan isinya.
 
-Dari 4.537 bahan Bandung TA 2027: 1.238 punya 3 pembanding atau lebih, 1.239 punya 2, 1.916 punya 1, dan 144 belum punya.
-Perhatikan: 1.877 bahan hanya punya pembanding dari **Bandung TA 2026**. Penerbitnya sama dengan harga utama dan hampir semua harganya
-tidak berubah (1.868 persis sama), jadi untuk bahan itu tetap perlu survei. Yang belum punya kebanyakan reagen laboratorium, bahan kimia
+Dari 4.537 bahan Bandung TA 2027: 1.245 punya 3 pembanding atau lebih, 1.527 punya 2, 1.621 punya 1, dan 144 belum punya.
+Perhatikan: 1.582 bahan hanya punya pembanding dari **Bandung TA 2026**. Penerbitnya sama dengan harga utama dan hampir semua harganya
+tidak berubah (1.573 persis sama), jadi untuk bahan itu tetap perlu survei. Yang belum punya kebanyakan reagen laboratorium, bahan kimia
 laundry, benih, dan hasil pekerjaan HSPK yang bukan barang.
 
-Harga toko dari empat toko Jawa Barat yang alamat dan harganya terbuka: Metrosteel dan Dunia Material (Bandung), Mitra
-Hi Steel dan Optima Glass (Bekasi). Harga Dunia Material memakai pesanan minimal (tertulis di keterangannya) dan belum tentu termasuk
+Harga toko dari lima toko Jawa Barat yang alamat dan harganya terbuka: Metrosteel dan Dunia Material (Bandung), Mitra
+Hi Steel dan Optima Glass (Bekasi), serta PipaPedia (Kab. Bogor) untuk sambungan PVC Rucika (harga distributor, termasuk PPN). Harga Dunia Material memakai pesanan minimal (tertulis di keterangannya) dan belum tentu termasuk
 ongkos kirim. Harga per kg semen, perekat, dan besi dihitung dari harga per zak atau per batang. Bahan yang paling sering dipakai tetapi
 belum lengkap ada di `toko_belum_ada.csv` (dibuat ulang setiap build).
 
