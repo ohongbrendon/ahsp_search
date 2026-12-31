@@ -31,11 +31,11 @@
 
     var tokoAsli = window.HARGA_TOKO;
     window.HARGA_TOKO = [["Toko A", "Merek X", 110, "https://contoh.id/a", "2026-12-08"]];
-    var P = [["Semen <b>\"uji\"", 100, "P33", [[2, 0], [0, 1], [1, 2], [0, 3]]], ["Semen uji", 120, "P326", null], ["Semen mirip", 130, "KRW", null], ["Semen uji", 200, "NTB", null], ["Kosong", 50, "P33", null]]
+    var P = [["Semen <b>\"uji\"", 100, "P33", [[2, 0], [0, 1], [1, 2], [0, 3]]], ["Semen uji", 120, "P326", null], ["Semen mirip", 130, "CMH", null], ["Semen uji", 200, "JKB", null], ["Kosong", 50, "P33", null]]
       .map(function (x, i) { return { i: i, cat: "bahan", name: x[0], _n: x[0].toLowerCase(), unit: "Zak", price: x[1], src: x[2], page: 5, info: "", url: "", pb: x[3] }; });
     var box = document.getElementById("kotak");
     function render() { box.innerHTML = B.bilah(P) + "<table>" + P.map(function (p) { return "<tr>" + B.kotak(p) + B.sel(p) + "</tr>"; }).join("") + "</table>"; }
-    B.mount({ box: box, prices: P, sumber: { P33: "Bandung 2027", P326: "Bandung 2026", KRW: "Karawang", NTB: "NTB" }, render: render, toast: function () {}, list: function () { return P; } });
+    B.mount({ box: box, prices: P, sumber: { P33: "Bandung 2027", P326: "Bandung 2026", KRW: "Karawang", NTB: "JKB" }, render: render, toast: function () {}, list: function () { return P; } });
     render();
     sama("urutan otomatis, paling banyak 3", harga(P[0]), [110, 120, 130]);
     sama("rata-rata", B.dari(P[0]).rata, 120);

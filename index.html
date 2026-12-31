@@ -327,7 +327,7 @@
       <button class="chip" type="button" data-cat="lain" aria-pressed="false">Barang lain</button>
       <button class="chip" type="button" data-cat="extra" aria-pressed="false">Tambahan di luar Perbup</button>
       <label class="check">
-        <input id="outside" type="checkbox"> tampilkan juga harga TA 2026 dan daerah lain
+        <input id="outside" type="checkbox"> tampilkan juga harga TA 2026
       </label>
     </div>
   </div>
@@ -360,9 +360,9 @@
 <div class="note">
   TKDN adalah perkiraan: upah 100%, bahan memakai nilai tengah produk bersertifikat di daftar P3DN Kemenperin, peralatan
   dan bahan tanpa data dihitung 0. Data disalin dari tabel di PDF. Cek ulang ke halaman yang ditunjukkan sebelum dipakai untuk RAB.
-  SE DJBK hanya memuat koefisien; harga AHSP diisi dari Perbup Bandung 33/2026 dan 32/2026 (TA 2027), dan bila tidak ada
-  dari standar harga Karawang, Salatiga, LPSE Prov. NTB, atau Banyumas. Harga toko online hanya pembanding dan tidak dipakai
-  di AHSP. Baris berlatar kuning perlu diperiksa: harganya padanan, dari luar daerah,
+  SE DJBK hanya memuat koefisien; harga AHSP diisi dari Perbup Bandung 33/2026 dan 32/2026 (TA 2027); yang tidak ada di sana
+  dibiarkan kosong. Harga toko online hanya pembanding dan tidak dipakai
+  di AHSP. Baris berlatar kuning perlu diperiksa: harganya padanan,
   janggal, atau belum ada.
 </div>
 
@@ -797,16 +797,13 @@
   var CAT = { bahan: "Bahan", sewa: "Alat \u2013 sewa", beli: "Alat \u2013 beli", upah: "Upah", lain: "Barang lain" };
   // kata umum yang ikut bisa dicari walau tidak tertulis di nama barang
   var CAT_WORDS = { bahan: "bahan material", sewa: "sewa alat", beli: "beli alat", upah: "upah", lain: "barang" };
-  var SRC_ORDER = { P32: 0, P33: 0, P326: 1, KRW: 2, SLT: 3, NTB: 4, BMS: 5, TKO: 6 };
+  var SRC_ORDER = { P32: 0, P33: 0, P326: 1, TKO: 2 };
   // standar harga daerah yang hanya muncul sebagai harga pembanding, tidak ikut di hasil pencarian
-  var PEMBANDING_SAJA = { B55: 1, JKB: 1, JBD: 1, CMH: 1, SMD: 1, GRT: 1, PWK: 1, SKB: 1, MJL: 1, CRB: 1 };
+  var PEMBANDING_SAJA = { B55: 1, JKB: 1, JBD: 1, CMH: 1 };
   var SRC_SHORT = { P32: "Bandung, Perbup 32/2026", P33: "Bandung, Perbup 33/2026 (HSPK)",
-    P326: "Bandung TA 2026, Perbup 326/2025", KRW: "Karawang, Perbup 28/2025", BMS: "Banyumas, Perbup 20/2024",
-    SLT: "Salatiga, Perwal 18/2025", NTB: "LPSE Prov. NTB, SHS 2025", TKO: "Toko online",
+    P326: "Bandung TA 2026, Perbup 326/2025", TKO: "Toko online",
     B55: "Bandung TA 2026, Perbup 55/2025", JKB: "Kab. Bandung, Kepgub Jabar 892/2025", JBD: "Kota Bandung, Kepgub Jabar 892/2025",
-    CMH: "Cimahi, Perwal 33/2025", SMD: "Sumedang, Perbup 21/2025", GRT: "Garut, Perbup 36/2025",
-    PWK: "Purwakarta, Perbup SHS 2026", SKB: "Sukabumi, Perbup 18/2025", MJL: "Majalengka, Perbup 110/2025",
-    CRB: "Cirebon, Perbup 8/2026" };
+    CMH: "Cimahi, Perwal 33/2025" };
   var QUICK_PRICE = ["semen portland", "besi beton", "multiplek", "alderon", "plafon pvc", "rockwool", "grouting", "hilti", "tukang", "excavator", "dump truck"];
 
   function normPrice(s) {
@@ -992,7 +989,7 @@
       else hintOther(raw);
     }
     $n.textContent = list.length.toLocaleString("id-ID") + " harga" + (raw ? " untuk \u201c" + raw + "\u201d" : "") +
-      (fallback ? ". Tidak ada di Perbup Bandung, jadi ini harga daerah lain." : "");
+      (fallback ? ". Tidak ada di harga TA 2027, jadi ini harga Bandung TA 2026." : "");
     if (!list.length) {
       $t.innerHTML = '<div class="empty">Tidak ada harga yang cocok. Coba kata yang lebih umum' +
         (pstate.cat ? ', atau pilih <b>Semua</b>' : '') + '.</div>';

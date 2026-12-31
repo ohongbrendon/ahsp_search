@@ -10,9 +10,9 @@ import re
 
 from harga import LOOSE, norm, squash, unit
 
-# urutan pengisian slot: toko (paling dekat dengan harga pasar), daerah Jawa Barat dari yang terdekat, Bandung TA 2026
-# (penerbitnya sama dengan harga utama, jadi pembanding yang lemah), lalu luar Jawa Barat
-URUT = {k: i for i, k in enumerate("TOKO TKO P32 P33 JKB JBD CMH SMD GRT PWK KRW SKB MJL CRB P326 B55 SLT NTB BMS".split())}
+# urutan pengisian slot: toko (paling dekat dengan harga pasar), Kepgub Jawa Barat, Cimahi, lalu
+# Bandung TA 2026 (penerbitnya sama dengan harga utama, jadi pembanding yang lemah)
+URUT = {k: i for i, k in enumerate("TOKO TKO P32 P33 JKB JBD CMH P326 B55".split())}
 SUMBER = {"P33": "P32", "B55": "P326"}  # terbitan yang sama tahunnya dari daerah yang sama dihitung satu sumber
 # kata di LOOSE yang di sini membedakan barang (AHSP memakainya karena padanannya diperiksa per komponen)
 KERAS = set("aw besi atap dinding main mesin gelombang dari alat peralatan kabel panel plafon semi hexagonal cover crop feeder uruk".split())

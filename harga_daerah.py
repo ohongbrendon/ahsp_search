@@ -1,7 +1,8 @@
-"""Standar harga daerah lain di Jawa Barat, hanya sebagai harga pembanding (lihat pembanding.py).
+"""Perbup Bandung 55/2025, Kepgub Jawa Barat (Kab. dan Kota Bandung), dan Perwal Cimahi.
+Hanya sebagai harga pembanding (lihat pembanding.py).
 
 Tidak pernah dipakai mengisi AHSP, HSPK, atau RAB. Hasil bacaannya disimpan di sumber_harga/harga_daerah.json, jadi
-PDF-nya (sekitar 94 MB) tidak ikut di repo. Untuk membaca ulang: unduh PDF dari alamat di DAERAH ke
+PDF-nya (sekitar 37 MB) tidak ikut di repo. Untuk membaca ulang: unduh PDF dari alamat di DAERAH ke
 sumber_harga/daerah/<kode>.pdf, hapus harga_daerah.json, lalu jalankan build_index.py.
 """
 import bisect
@@ -21,31 +22,13 @@ DAERAH = {
     "JBR": ("Kepgub Jawa Barat 900/Kep.892-BPKAD/2025",
             "https://jdih.jabarprov.go.id/page/eksekusi_download/32/2025KG00320892.pdf",
             (71, 177, 404, 453, 540), 220, 560),
-    "SMD": ("Perbup Sumedang 21/2025 (SSH TA 2026)",
-            "https://jdih.sumedangkab.go.id/storage/dokumen/2025PB3211021.pdf",
-            (82, 110, 213, 323, 371, 456, 530), 172, 314),  # hal. 275-295 barang cetakan dan ATK, dilewati
-    "PWK": ("Perbup Purwakarta (SHS TA 2026)",
-            "https://purwakartakab.go.id/uploads/download/1__PERBUP_SHS_2026.pdf",
-            (82, 163, 278, 411, 453, 521), 1, 191),
-    "SKB": ("Perbup Sukabumi 18/2025 (SHS TA 2026)",
-            "https://literasihukum.com/peraturan/333758/standar-harga-satuan-pemerintah-kabupaten-sukabumi-tahun-anggaran-2026.pdf",
-            (49, 114, 248, 420, 462, 517), 1, 664),
-    "MJL": ("Perbup Majalengka 110/2025 (SHS TA 2026)",
-            "https://jdih.majalengkakab.go.id/api/v1/files/2741?unduh=1",
-            (85, 113, 248, 411, 468, 570), 117, 145),
     "CMH": ("Perwal Cimahi 33/2025 (SHS TA 2026)",
             "https://peraturan.bpk.go.id/Download/406598/Perwal%20Cimahi%20No%2033%20Tahun%202025.pdf",
             (70, 113, 239, 376, 446, 532), 51, 240),
-    "GRT": ("Perbup Garut 36/2025 (SHS TA 2026)",
-            "https://peraturan.bpk.go.id/Download/395908/Perbup%20Garut%20Nomor%2036%20Tahun%202025.pdf",
-            (71, 144, 236, 329, 421, 463, 528), 219, 1080),
-    "CRB": ("Perbup Cirebon 8/2026 (SHS TA 2027)",
-            "https://peraturan.bpk.go.id/Download/415155/Perbup%20Cirebon%20Nomor%208%20Tahun%202026.pdf",
-            (46, 79, 198, 316, 387, 472, 566), 235, 388),
 }
 # keputusan gubernur memuat harga tiap kabupaten/kota; hanya dua yang dipakai supaya satu dokumen tidak mengisi semua slot
 WILAYAH = {"Kabupaten Bandung": "JKB", "Kota Bandung": "JBD"}
-KODE = ("B55", "JKB", "JBD", "SMD", "PWK", "SKB", "MJL", "CMH", "GRT", "CRB")
+KODE = ("B55", "JKB", "JBD", "CMH")
 
 
 def baris(key):
@@ -90,16 +73,8 @@ def baca():
             return json.load(f)
     out = {k: [] for k in KODE}
     for key in DAERAH:
-        rows = list(baris(key))
-        judul = collections.Counter(c[1] for _, c in rows)
-        for pno, c in rows:
-            if key == "SMD":
-                # tabel barang modal punya satu kolom tambahan sebelum satuan, jadi letak harga dilihat dari "Rp"
-                i = next((i for i, x in enumerate(c) if x.startswith("Rp")), 0)
-                if i < 4 or 275 <= pno <= 295:
-                    continue
-                kode, kel, nama, sat, h = "bahan", c[1], " ".join(x for x in c[2:i - 1] if x), c[i - 1], c[i]
-            elif key == "JBR":
+        for pno, c in baris(key):
+            if key == "JBR":
                 if c[1] not in WILAYAH:
                     continue
                 kode, kel, nama, sat, h = "bahan", "", re.sub(r"^\d+ ", "", c[0]), c[2], c[3]
@@ -107,20 +82,6 @@ def baca():
                 if not (51 <= pno <= 152 or 174 <= pno <= 183 or 187 <= pno <= 188 or 239 <= pno <= 240):
                     continue  # di antaranya barang cetakan, ATK, makanan, dan obat
                 kode, kel, nama, sat, h = "bahan", "", gabung(c[1], c[2]), c[3], c[4]
-            elif key == "GRT":
-                # harga dibedakan per wilayah kecamatan; wilayahnya dibuang, nanti diambil harga yang tengah
-                spek = re.sub(r"\s*Wilayah (Utara|Selatan|Tengah)\s*(I{1,3}|IV)?\b", "", c[3]).strip()
-                kode, kel, nama, sat, h = c[0], c[1], gabung(re.sub(r"^Bahan Bangunan dan Konstruksi( Lainnya)?$", "", c[2]), spek).strip(), c[4], c[5]
-            elif key == "CRB":
-                if not (pno <= 276 or pno >= 385 or c[5].endswith(("001.00030", "001.00031"))):
-                    continue
-                kode, kel, nama, sat, h = "bahan", "", gabung(c[1], "" if c[2] == "-" else c[2]), c[3], c[4]
-            elif key == "MJL":
-                kode, kel, nama, sat, h = "bahan", c[1], gabung(c[1], c[2]), c[3], c[4]
-                if judul[kel] > 1 and c[2]:  # uraiannya hanya nama kelompok ("Bahan Kaca")
-                    nama = c[2]
-            elif key == "PWK":
-                kode, kel, nama, sat, h = c[0], c[1], gabung(c[1], c[2]), c[3], c[4]
             else:
                 kode, kel, nama, sat, h = c[0], c[1], c[2] or c[1], c[3], c[4]
             nama = nama.replace("\u00c2\u00b0", "\u00b0").strip()

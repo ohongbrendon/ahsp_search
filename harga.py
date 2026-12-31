@@ -5,12 +5,9 @@ Urutan sumber:
   1. harga_manual.csv                       isian Anda sendiri
   2. Perbup Bandung 33/2026 (HSPK)          harga dasar di dalam analisis HSPK
   3. Perbup Bandung 32/2026 (SSH TA 2027)   standar harga satuan
-  4. Perbup Karawang 28/2025 (SSH TA 2026)  hanya jika tidak ada di Bandung
-  5. Perwal Salatiga 18/2025 (TA 2026) dan standar harga di LPSE Prov. NTB (TA 2025)
-  6. Perbup Banyumas 20/2024 (SSH TA 2024)  hanya sambungan pipa besi
 harga_toko.csv (harga merek dari toko online) hanya tampil di pencarian harga, tidak dipakai mengisi AHSP.
 
-Tingkat kecocokan (q): 1 = nama, ukuran, satuan sama; 2 = padanan; 3 = dari luar Kab. Bandung.
+Tingkat kecocokan (q): 1 = nama, ukuran, satuan sama; 2 = padanan.
 Angka ukuran harus sama persis, kecuali padanan yang diperiksa manual di harga_padanan.py.
 Yang tidak ketemu dibiarkan kosong, tidak ditebak.
 """
@@ -23,7 +20,7 @@ import json
 import os
 import re
 
-from harga_padanan import PADANAN, PADANAN_CEK, SERI, TETAP
+from harga_padanan import JANGGAL, PADANAN, PADANAN_CEK, SERI, TETAP
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIR = os.path.join(HERE, "sumber_harga")
@@ -32,23 +29,17 @@ SRC = {
     "M": "Isian manual",
     "P33": "Perbup Bandung 33/2026 (HSPK TA 2027)",
     "P32": "Perbup Bandung 32/2026 (SSH TA 2027)",
-    "KRW": "Perbup Karawang 28/2025 (SSH TA 2026)",
-    "SLT": "Perwal Salatiga 18/2025 (SHS TA 2026)",
-    "NTB": "LPSE Prov. NTB (SHS TA 2025)",
-    "BMS": "Perbup Banyumas 20/2024 (SSH TA 2024)",
     "H26": "Perbup Bandung 327/2025 (HSPK TA 2026)",
     "P326": "Perbup Bandung 326/2025 (SSH TA 2026, perubahan)",
     "SE47": "SE DJBK 47/2026, uraian lampiran (tabel contoh biaya alat)",
 }
-ORDER = ["P33", "P32", "KRW", "SLT", "NTB", "BMS"]
-# edisi TA 2026 (AHSP SE 182/2025): harga TA 2026 dulu, lalu TA 2027, lalu daerah lain
+ORDER = ["P33", "P32"]
+# edisi TA 2026 (AHSP SE 182/2025): harga TA 2026 dulu, lalu TA 2027
 ORDER_2026 = ["H26", "P326"] + ORDER
 LOKAL = {"P33", "P32", "H26", "P326", "SE47"}  # harga Kab. Bandung
 # berkas, batas kolom: nama barang | spesifikasi | satuan | harga
 SSH = {
     "P32": ("Perbup-Bandung-32*.pdf", (120, 208, 440, 505)),
-    "KRW": ("Perbup-Karawang-28*.pdf", (138, 238, 416, 476)),
-    "BMS": ("Perbup-Banyumas-20*.pdf", (138, 139, 427, 486)),
     "P326": ("Perbup-Bandung-326*.pdf", (110, 200, 450, 505)),
 }
 
@@ -75,43 +66,6 @@ def read_ssh(key):
             price = price.replace(".", "").replace(",", "")
             if price.isdigit() and int(price) and unit_:
                 out.append([r[0], spec or name, unit_, int(price), pno, name if spec else ""])
-    return out
-
-
-def read_tables(pattern, first, last):
-    """Baris tabel bergaris, sel sudah dirapikan: (halaman, [sel, ...])."""
-    import pymupdf
-    doc = pymupdf.open(glob.glob(os.path.join(DIR, pattern))[0])
-    for pno in range(first, last + 1):
-        for t in doc[pno - 1].find_tables().tables:
-            for r in t.extract():
-                yield pno, [re.sub(r"\s+", " ", x or "").strip() for x in r]
-
-
-def read_slt():
-    """Salatiga: No | Uraian | Spesifikasi | Satuan | Harga; judul kelompok berupa satu sel."""
-    out, group = [], ""
-    for pno, c in read_tables("Perwal-Salatiga-18*.pdf", 7, 46):
-        price = c[-1].replace(".", "")
-        if len(c) == 5 and price.isdigit() and c[3]:
-            same = squash(c[1]) in squash(c[2])
-            cat = "lain" if re.match(r"SISTEM (TATA|CCTV|DATA|MATV|TELEPON)|ALAT CADANGAN", group) else "bahan"
-            out.append([cat, c[2] if same else (c[1] + " " + c[2]).strip(), c[3], int(price), pno, group.capitalize()])
-        elif c[0] != "NO" and re.fullmatch(r"(0 )?[A-Z][A-Z /(),]+", " ".join(x for x in c if x)):
-            group = " ".join(x for x in c if x).removeprefix("0 ")
-            if group == "ALAT TULIS KANTOR":
-                break
-    return out
-
-
-def read_ntb():
-    """LPSE NTB: Kelompok | Nama barang | Satuan | Harga, bagian BAHAN BANGUNAN."""
-    out, on = [], False
-    for pno, c in read_tables("LPSE-Prov-NTB*.pdf", 146, 172):
-        head, price = " ".join(c), c[-2].replace(".", "")
-        on = "BAHAN BANGUNAN" in head or on and "ALAT MUSIK" not in head
-        if on and len(c) == 6 and price.isdigit() and c[2] != "3":
-            out.append(["bahan", c[2], c[3], int(price), pno, c[1]])
     return out
 
 
@@ -153,7 +107,7 @@ def load_ssh():
     if os.path.exists(cache):
         with open(cache, encoding="utf-8") as f:
             data = json.load(f)
-    readers = {**{k: (lambda k=k: read_ssh(k)) for k in SSH}, "SLT": read_slt, "NTB": read_ntb}
+    readers = {k: (lambda k=k: read_ssh(k)) for k in SSH}
     if all(k in data for k in readers):
         return data
     data.update({k: f() for k, f in readers.items() if k not in data})
@@ -222,6 +176,9 @@ SKIP = ("1.1.12.01.03.0001", "1.1.12.01.04", "1.1.12.01.07", "1.3.02.07")
 
 def hspk_src(e):
     return "H26" if e.get("ed") == "2026" else "P33"
+
+
+ANEH = {(squash(n), unit(u), h) for n, u, h in JANGGAL}
 
 
 class Harga:
@@ -300,13 +257,9 @@ class Harga:
         return min(items, key=lambda i: (self.order.index(i["src"]), i["h"])) if items else None
 
     def suspicious(self, it):
-        """Bandingkan dengan Karawang; beda lebih dari 5 kali lipat patut dicurigai."""
-        if it["src"] not in ("P32", "P33"):  # pembanding Karawang hanya untuk harga TA 2027
-            return ""
-        w, n = norm(it["n"])
-        other = [x["h"] for x in self.exact.get((w, n, unit(it["u"])), []) if x["src"] == "KRW"]
-        if other and all(not 0.2 <= it["h"] / o <= 5 for o in other):
-            return f"harga Bandung jauh berbeda dari Karawang (Rp {other[0]:,})".replace(",", ".")
+        """Harga Perbup yang terdaftar janggal di harga_padanan.py."""
+        if it["src"] in ("P32", "P33") and (squash(it["n"]), unit(it["u"]), it["h"]) in ANEH:
+            return "harga Perbup Bandung tampak janggal: lebih dari 5 kali beda dari daerah lain"
         return ""
 
     def result(self, it, q, factor=1, note=""):
@@ -409,8 +362,6 @@ class Harga:
         if near:
             top = max(x[0] for x in near)
             return self.result(self.pick([i for s, i in near if s == top]), 2)
-        if it and it["src"] in ("KRW", "SLT", "NTB"):
-            return self.result(it, 3)
         return self.padanan(name, u, PADANAN_CEK) or self.seri(name, u)
 
 
@@ -465,11 +416,6 @@ def apply_prices(entries):
     return missing, stat, db
 
 
-# bahan dari sumber luar yang jenisnya tidak ada di Perbup Bandung, jadi langsung ditampilkan
-TAMBAHAN = re.compile(r"alderon|twinwall|plafond? u?pvc|shund|\bacp\b|conwood|\bwpc\b|polycarb|epoxy coating|"
-                      r"^pintu upvc|rangka jendela upvc|spandek pasir|ondul|onduvil", re.I)
-
-
 # ------------------------------------------------------------ daftar harga untuk pencarian
 # awalan kode barang -> kategori; yang paling panjang menang, "" = tidak ikut (obat, makanan, honor kegiatan, dsb.)
 KATEGORI = {
@@ -494,7 +440,7 @@ def kategori(code, name):
 
 def price_list(db):
     """[kategori, nama, kelompok, satuan, harga, sumber, halaman, catatan, keterangan, tautan, tambahan]; tanpa baris
-    kembar. tambahan = 1: jenis bahan yang tidak ada di Perbup Bandung."""
+    kembar. tambahan = 1: harga merek dari toko, tidak ada di Perbup Bandung."""
     out, seen = [], set()
 
     def put(cat, name, group, u, price, src, page):
@@ -508,11 +454,10 @@ def price_list(db):
             return
         seen.update(keys | ({(same, price, "Bandung")} if src == "P32" else set()))
         it = {"n": name, "u": u, "h": price, "src": src}
-        out.append([cat, name, group, u, price, src, page, db.suspicious(it), "", "",
-                    int(src in ("SLT", "NTB", "KRW", "BMS") and bool(TAMBAHAN.search(name)))])
+        out.append([cat, name, group, u, price, src, page, db.suspicious(it), "", "", 0])
 
     ssh = load_ssh()
-    for key in ("P32", "P326", "KRW", "SLT", "NTB", "BMS"):
+    for key in ("P32", "P326"):
         for code, name, u, price, page, group in ssh[key]:
             cat = kategori(code, name)
             if cat:
