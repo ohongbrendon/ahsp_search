@@ -100,7 +100,9 @@ Buka tab **Harga bahan, alat & upah**, lalu ketik misalnya `semen`, `excavator`,
 Tiap bahan punya kolom **Pembanding 1-3**, **Rata-rata**, dan **Selisih** = (rata-rata - harga utama) / harga utama. Selisih
 lebih dari 30% diberi warna kuning. Pembanding hanya untuk melihat; harga AHSP, HSPK, dan RAB tidak berubah.
 
-- Urutannya: survei sendiri, toko di Jawa Barat, Bandung TA 2026, Karawang, Salatiga, NTB, Banyumas. Satuan dan ukurannya harus sama.
+- Urutannya: survei sendiri, toko di Jawa Barat, Kepgub Jawa Barat (harga Kab. dan Kota Bandung), Cimahi, Sumedang, Garut,
+  Purwakarta, Karawang, Sukabumi, Majalengka, Cirebon, Bandung TA 2026, Salatiga, NTB, Banyumas. Satuan dan ukurannya harus sama, dan satu
+  sumber hanya mengisi satu kolom (bila harganya ada beberapa, diambil yang tengah).
   Pembanding bertanda "Nama mirip" berasal dari nama yang tidak persis sama, jadi periksa barangnya.
 - **+ Pembanding** membuka formulir survei: toko, harga, tanggal, tautan/telepon/alamat, catatan. Mengubah atau menghapusnya lewat **Atur**
   atau **+ Pembanding** di baris yang sama.
@@ -109,8 +111,12 @@ lebih dari 30% diberi warna kuning. Pembanding hanya untuk melihat; harga AHSP, 
   sel kuning boleh diubah; rata-rata dan selisihnya ikut berubah.
 - Survei tersimpan di browser ini saja. **Simpan survei** membuat file .json untuk cadangan; **Buka survei** menambahkan isinya.
 
-Kebanyakan bahan belum punya 3 pembanding. Dari 4.537 bahan Bandung TA 2027: 89 punya 3 atau lebih, 769 punya 2, 1.767 punya 1, dan
-1.912 belum punya. Harga toko dari empat toko Jawa Barat yang alamat dan harganya terbuka: Metrosteel dan Dunia Material (Bandung), Mitra
+Dari 4.537 bahan Bandung TA 2027: 1.238 punya 3 pembanding atau lebih, 1.239 punya 2, 1.916 punya 1, dan 144 belum punya.
+Perhatikan: 1.877 bahan hanya punya pembanding dari **Bandung TA 2026**. Penerbitnya sama dengan harga utama dan hampir semua harganya
+tidak berubah (1.868 persis sama), jadi untuk bahan itu tetap perlu survei. Yang belum punya kebanyakan reagen laboratorium, bahan kimia
+laundry, benih, dan hasil pekerjaan HSPK yang bukan barang.
+
+Harga toko dari empat toko Jawa Barat yang alamat dan harganya terbuka: Metrosteel dan Dunia Material (Bandung), Mitra
 Hi Steel dan Optima Glass (Bekasi). Harga Dunia Material memakai pesanan minimal (tertulis di keterangannya) dan belum tentu termasuk
 ongkos kirim. Harga per kg semen, perekat, dan besi dihitung dari harga per zak atau per batang. Bahan yang paling sering dipakai tetapi
 belum lengkap ada di `toko_belum_ada.csv` (dibuat ulang setiap build).
@@ -118,6 +124,21 @@ belum lengkap ada di `toko_belum_ada.csv` (dibuat ulang setiap build).
 Menambah harga toko untuk semua pengguna: tambah baris di `harga_toko.csv`. Isi `untuk` dengan nama bahan persis seperti di tabel (beberapa
 nama dipisah `|`), `satuan` yang sama, lalu `toko1`, `ket1` (merek/ukuran), `harga1`, `tautan1`, `tanggal1`, sampai toko ke-3. Lalu
 jalankan `python build_index.py --cache`; nama yang tidak ketemu ditulis di layar. Harga yang bedanya lebih dari 5 kali dari harga utama tidak dipakai.
+
+Standar harga daerah yang hanya dipakai sebagai pembanding (tidak pernah mengisi AHSP, HSPK, atau RAB, dan tidak muncul di hasil pencarian):
+
+- [Perbup Bandung 55/2025 (SSH TA 2026)](https://peraturan.bpk.go.id/Download/388143/Perbup%20Kab%20Bandung%20Nomor%2055%20-%20Tahun%202025.pdf)
+- [Kepgub Jawa Barat 900/Kep.892-BPKAD/2025](https://jdih.jabarprov.go.id/page/eksekusi_download/32/2025KG00320892.pdf)
+- [Perbup Sumedang 21/2025 (SSH TA 2026)](https://jdih.sumedangkab.go.id/storage/dokumen/2025PB3211021.pdf)
+- [Perbup Purwakarta (SHS TA 2026)](https://purwakartakab.go.id/uploads/download/1__PERBUP_SHS_2026.pdf)
+- [Perbup Sukabumi 18/2025 (SHS TA 2026)](https://literasihukum.com/peraturan/333758/standar-harga-satuan-pemerintah-kabupaten-sukabumi-tahun-anggaran-2026.pdf)
+- [Perbup Majalengka 110/2025 (SHS TA 2026)](https://jdih.majalengkakab.go.id/api/v1/files/2741?unduh=1)
+- [Perwal Cimahi 33/2025 (SHS TA 2026)](https://peraturan.bpk.go.id/Download/406598/Perwal%20Cimahi%20No%2033%20Tahun%202025.pdf)
+- [Perbup Garut 36/2025 (SHS TA 2026)](https://peraturan.bpk.go.id/Download/395908/Perbup%20Garut%20Nomor%2036%20Tahun%202025.pdf)
+- [Perbup Cirebon 8/2026 (SHS TA 2027)](https://peraturan.bpk.go.id/Download/415155/Perbup%20Cirebon%20Nomor%208%20Tahun%202026.pdf)
+
+Isinya sudah dibaca ke `sumber_harga/harga_daerah.json`; PDF-nya (sekitar 94 MB) tidak ikut di repo. Cara membaca ulang ada di awal
+`harga_daerah.py`. Barang sama yang namanya jauh berbeda dipasangkan manual di `PASANGAN` (`pembanding.py`).
 
 ### Foto bahan
 
@@ -205,6 +226,7 @@ di AHSP per volume polybag), AC, genset, trafo, dan pompa dengan kapasitas yang 
 - `tests/`: buka `tests/persiapan.html` (hitungan) `tests/pembanding.html` (harga pembanding), dan `tests/gambar.html` (foto bahan) di browser, jalankan `python tests/test_persiapan_harga.py` (harga)
 - `data.js`, `harga.js`: data hasil build (analisis; daftar harga)
 - `build_index.py`: membaca tabel PDF
+- `harga_daerah.py`: pembaca standar harga sembilan daerah/terbitan untuk harga pembanding
 - `harga_toko.csv`: harga barang bermerek dan harga pembanding dari toko, dengan tautan dan tanggal cek
 - `toko_belum_ada.csv`: bahan yang paling sering dipakai tetapi pembandingnya belum lengkap
 - `harga.py`, `harga_padanan.py`: pengisian harga dan daftar padanan nama yang diperiksa manual

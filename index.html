@@ -557,7 +557,7 @@
   function getKamus(mode) {
     if (!kamusKata[mode]) {
       kamusKata[mode] = Koreksi.kamus((mode === "harga"
-        ? PRICES.map(function (p) { return [p._n + " " + p._g, p.cat === "lain" ? 0.2 : 1]; })
+        ? PRICES.filter(function (p) { return !PEMBANDING_SAJA[p.src]; }).map(function (p) { return [p._n + " " + p._g, p.cat === "lain" ? 0.2 : 1]; })
         : DATA.map(function (e) { return [e._title + " " + e._alias, 1]; })
       ).concat(SYN_GROUPS.map(function (g) { return [g.join(" "), 0.5]; })));
     }
@@ -798,9 +798,15 @@
   // kata umum yang ikut bisa dicari walau tidak tertulis di nama barang
   var CAT_WORDS = { bahan: "bahan material", sewa: "sewa alat", beli: "beli alat", upah: "upah", lain: "barang" };
   var SRC_ORDER = { P32: 0, P33: 0, P326: 1, KRW: 2, SLT: 3, NTB: 4, BMS: 5, TKO: 6 };
+  // standar harga daerah yang hanya muncul sebagai harga pembanding, tidak ikut di hasil pencarian
+  var PEMBANDING_SAJA = { B55: 1, JKB: 1, JBD: 1, CMH: 1, SMD: 1, GRT: 1, PWK: 1, SKB: 1, MJL: 1, CRB: 1 };
   var SRC_SHORT = { P32: "Bandung, Perbup 32/2026", P33: "Bandung, Perbup 33/2026 (HSPK)",
     P326: "Bandung TA 2026, Perbup 326/2025", KRW: "Karawang, Perbup 28/2025", BMS: "Banyumas, Perbup 20/2024",
-    SLT: "Salatiga, Perwal 18/2025", NTB: "LPSE Prov. NTB, SHS 2025", TKO: "Toko online" };
+    SLT: "Salatiga, Perwal 18/2025", NTB: "LPSE Prov. NTB, SHS 2025", TKO: "Toko online",
+    B55: "Bandung TA 2026, Perbup 55/2025", JKB: "Kab. Bandung, Kepgub Jabar 892/2025", JBD: "Kota Bandung, Kepgub Jabar 892/2025",
+    CMH: "Cimahi, Perwal 33/2025", SMD: "Sumedang, Perbup 21/2025", GRT: "Garut, Perbup 36/2025",
+    PWK: "Purwakarta, Perbup SHS 2026", SKB: "Sukabumi, Perbup 18/2025", MJL: "Majalengka, Perbup 110/2025",
+    CRB: "Cirebon, Perbup 8/2026" };
   var QUICK_PRICE = ["semen portland", "besi beton", "multiplek", "alderon", "plafon pvc", "rockwool", "grouting", "hilti", "tukang", "excavator", "dump truck"];
 
   function normPrice(s) {
@@ -838,7 +844,7 @@
   function searchPrices(groups, all) {
     var out = [];
     PRICES.forEach(function (p) {
-      if (!all && !isDefault(p)) return;
+      if (PEMBANDING_SAJA[p.src] || !all && !isDefault(p)) return;
       if (pstate.cat === "extra" ? !p.extra : pstate.cat && pstate.cat !== (p.cat === "sewa" || p.cat === "beli" ? "alat" : p.cat)) return;
       var score = 0;
       for (var g = 0; g < groups.length; g++) {
@@ -970,7 +976,7 @@
     $m.innerHTML = $u.innerHTML = "";
     if (!PRICES.length) { $n.textContent = "harga.js tidak ditemukan. Jalankan build_index.py terlebih dahulu."; $t.innerHTML = ""; return; }
     if (!groups.length && !pstate.cat) {
-      $n.textContent = PRICES.filter(function (p) { return pstate.outside || isDefault(p); }).length.toLocaleString("id-ID") +
+      $n.textContent = PRICES.filter(function (p) { return !PEMBANDING_SAJA[p.src] && (pstate.outside || isDefault(p)); }).length.toLocaleString("id-ID") +
         " harga tersedia. Ketik nama bahan, alat, atau pekerja, atau pilih kategorinya.";
       $t.innerHTML = ""; return;
     }

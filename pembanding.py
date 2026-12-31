@@ -15,7 +15,7 @@ from harga import LOOSE, norm, squash, unit
 URUT = {k: i for i, k in enumerate("TOKO TKO P32 P33 JKB JBD CMH SMD GRT PWK KRW SKB MJL CRB P326 B55 SLT NTB BMS".split())}
 SUMBER = {"P33": "P32", "B55": "P326"}  # terbitan yang sama tahunnya dari daerah yang sama dihitung satu sumber
 # kata di LOOSE yang di sini membedakan barang (AHSP memakainya karena padanannya diperiksa per komponen)
-KERAS = set("aw besi atap dinding main mesin gelombang dari alat peralatan kabel panel plafon semi hexagonal cover crop feeder".split())
+KERAS = set("aw besi atap dinding main mesin gelombang dari alat peralatan kabel panel plafon semi hexagonal cover crop feeder uruk".split())
 LONGGAR = LOOSE - KERAS
 MAKS = 8           # simpan lebih dari 3 supaya ada pengganti bila satu disembunyikan
 RENTANG = (0.2, 5)  # di luar ini hampir pasti satuan atau barangnya berbeda
@@ -135,7 +135,8 @@ def hitung(prices, toko):
     # tiap baris dikenal lewat namanya dan lewat kelompok + namanya, karena banyak nama di Perbup hanya potongan
     # ("Polos Diameter 10 mm" di kelompok "Besi Beton")
     asli = [norm(nama(r[1])) if r[0] == "bahan" else None for r in prices]
-    info, exact, by_num = [], collections.defaultdict(list), collections.defaultdict(list)
+    info, exact, by_kata = [], collections.defaultdict(list), collections.defaultdict(list)
+    by_num = collections.defaultdict(lambda: collections.defaultdict(list))
     for i, r in enumerate(prices):
         if r[0] != "bahan":
             info.append(None)
@@ -146,7 +147,17 @@ def hitung(prices, toko):
         for v in kunci_nama(r[1], w, gw):
             if v:
                 exact[v, n, u].append(i)
-                by_num[n, u].append((v, i))
+                if v not in by_num[n, u]:
+                    for x in v:
+                        by_kata[n, u, x].append(v)
+                by_num[n, u][v].append(i)
+
+    def mirip(v, n, u):
+        """Nama lain yang sedikitnya separuh katanya sama. Dicari lewat kata yang paling jarang supaya cepat."""
+        jarang = sorted(v, key=lambda x: len(by_kata[n, u, x]))[:len(v) - (len(v) + 1) // 2 + 1]
+        for x in {x for k in jarang for x in by_kata[n, u, k]}:
+            if x != v and (v ^ x) <= LONGGAR and len(v & x) / len(v | x) >= 0.5:
+                yield x
 
     ejaan = collections.defaultdict(list)
     for i, r in enumerate(prices):
@@ -197,9 +208,10 @@ def hitung(prices, toko):
                     t = (0 if squash(prices[j][1]) == squash(r[1]) and info[j][6] == gw else 1 if same and asli[i] == asli[j]
                          else 2)
                     calon[prices[j][5]][t].add(j)
-            for x, j in by_num[n, u]:
-                if x != v and (v ^ x) <= LONGGAR and len(v & x) / len(v | x) >= 0.5 and jelas(i, j, v & x) and cocok(j):
-                    calon[prices[j][5]][3 + round(1 - len(v & x) / len(v | x), 3)].add(j)
+            for x in mirip(v, n, u):
+                for j in by_num[n, u][x]:
+                    if jelas(i, j, v & x) and cocok(j):
+                        calon[prices[j][5]][3 + round(1 - len(v & x) / len(v | x), 3)].add(j)
         for t, js in ((2, [j for x in PASANGAN.get(r[1], []) for j in ejaan[squash(x), u]]), (2.5, terpotong(i))):
             for j in js:
                 if SUMBER.get(prices[j][5], prices[j][5]) != asal and RENTANG[0] <= prices[j][4] / r[4] <= RENTANG[1]:

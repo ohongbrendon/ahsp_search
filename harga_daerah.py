@@ -110,7 +110,7 @@ def baca():
             elif key == "GRT":
                 # harga dibedakan per wilayah kecamatan; wilayahnya dibuang, nanti diambil harga yang tengah
                 spek = re.sub(r"\s*Wilayah (Utara|Selatan|Tengah)\s*(I{1,3}|IV)?\b", "", c[3]).strip()
-                kode, kel, nama, sat, h = c[0], c[1], gabung(c[2], spek), c[4], c[5]
+                kode, kel, nama, sat, h = c[0], c[1], gabung(re.sub(r"^Bahan Bangunan dan Konstruksi( Lainnya)?$", "", c[2]), spek).strip(), c[4], c[5]
             elif key == "CRB":
                 if not (pno <= 276 or pno >= 385 or c[5].endswith(("001.00030", "001.00031"))):
                     continue
