@@ -110,16 +110,19 @@ lebih dari 30% diberi warna kuning. Pembanding hanya untuk melihat; harga AHSP, 
   sel kuning boleh diubah; rata-rata dan selisihnya ikut berubah.
 - Survei tersimpan di browser ini saja. **Simpan survei** membuat file .json untuk cadangan; **Buka survei** menambahkan isinya.
 
-Dari 4.537 bahan Bandung TA 2027: 150 punya 3 pembanding atau lebih, 549 punya 2, 3.653 punya 1, dan 185 belum punya.
-Perhatikan: 3.641 bahan hanya punya pembanding dari **Bandung TA 2026**. Penerbitnya sama dengan harga utama dan hampir semua harganya
-tidak berubah (3.540 persis sama), jadi untuk bahan itu tetap perlu survei. Yang belum punya kebanyakan reagen laboratorium, bahan kimia
+Dari 4.537 bahan Bandung TA 2027: 257 punya 3 pembanding atau lebih, 756 punya 2, 3.340 punya 1, dan 184 belum punya.
+Perhatikan: 3.327 bahan hanya punya pembanding dari **Bandung TA 2026**. Penerbitnya sama dengan harga utama dan hampir semua harganya
+tidak berubah (3.252 persis sama), jadi untuk bahan itu tetap perlu survei. Yang belum punya kebanyakan reagen laboratorium, bahan kimia
 laundry, benih, dan hasil pekerjaan HSPK yang bukan barang.
 
-Harga toko (643 bahan) dari delapan toko dan pabrik Jawa Barat yang alamat dan harganya terbuka: Metrosteel dan Dunia Material (Bandung), Depo Bangunan gerai Bandung, Mitra
+Harga toko (963 bahan) dari sebelas toko dan pabrik Jawa Barat yang alamat dan harganya terbuka: Metrosteel dan Dunia Material (Bandung), Depo Bangunan gerai Bandung, Mitra
 Hi Steel dan Optima Glass (Bekasi), serta PipaPedia (Kab. Bogor) untuk sambungan PVC Rucika (harga distributor, termasuk PPN). Beton pracetak dari
-NIU Precast (Padalarang) dan Indoprecast (Kab. Bogor), harga pabrik belum termasuk ongkos kirim. Harga Depo Bangunan adalah harga normal, bukan
+NIU Precast (Padalarang) dan Indoprecast (Kab. Bogor), harga pabrik belum termasuk ongkos kirim.
+Beton siap pakai dari Signal Readymix dan Pertha Mix (kantor di Kab. Bogor, harga untuk wilayah Bandung dan Cimahi). Bambu, dolken, dan
+plywood dari Hojaya Kayu (Bandung). Harga Depo Bangunan adalah harga normal, bukan
 harga promo. Harga Dunia Material memakai pesanan minimal (tertulis di keterangannya) dan belum tentu termasuk
-ongkos kirim. Harga per kg semen, perekat, dan besi dihitung dari harga per zak atau per batang. Bahan yang paling sering dipakai tetapi
+ongkos kirim. Harga per kg semen, perekat, besi, pelat, dan wiremesh dihitung dari harga per zak, batang, atau lembar;
+pasir dan kerikil per kg dari harga per m3 (1.400 dan 1.350 kg/m3). Harga pipa baja adalah pipa saja, tanpa sambungan. Bahan yang paling sering dipakai tetapi
 belum lengkap ada di `toko_belum_ada.csv` (dibuat ulang setiap build).
 
 Menambah harga toko untuk semua pengguna: tambah baris di `harga_toko.csv`. Isi `untuk` dengan nama bahan persis seperti di tabel (beberapa
