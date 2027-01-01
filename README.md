@@ -110,13 +110,15 @@ lebih dari 30% diberi warna kuning. Pembanding hanya untuk melihat; harga AHSP, 
   sel kuning boleh diubah; rata-rata dan selisihnya ikut berubah.
 - Survei tersimpan di browser ini saja. **Simpan survei** membuat file .json untuk cadangan; **Buka survei** menambahkan isinya.
 
-Dari 4.537 bahan Bandung TA 2027: 82 punya 3 pembanding atau lebih, 399 punya 2, 3.869 punya 1, dan 187 belum punya.
-Perhatikan: 3.858 bahan hanya punya pembanding dari **Bandung TA 2026**. Penerbitnya sama dengan harga utama dan hampir semua harganya
-tidak berubah (3.754 persis sama), jadi untuk bahan itu tetap perlu survei. Yang belum punya kebanyakan reagen laboratorium, bahan kimia
+Dari 4.537 bahan Bandung TA 2027: 150 punya 3 pembanding atau lebih, 549 punya 2, 3.653 punya 1, dan 185 belum punya.
+Perhatikan: 3.641 bahan hanya punya pembanding dari **Bandung TA 2026**. Penerbitnya sama dengan harga utama dan hampir semua harganya
+tidak berubah (3.540 persis sama), jadi untuk bahan itu tetap perlu survei. Yang belum punya kebanyakan reagen laboratorium, bahan kimia
 laundry, benih, dan hasil pekerjaan HSPK yang bukan barang.
 
-Harga toko dari lima toko Jawa Barat yang alamat dan harganya terbuka: Metrosteel dan Dunia Material (Bandung), Mitra
-Hi Steel dan Optima Glass (Bekasi), serta PipaPedia (Kab. Bogor) untuk sambungan PVC Rucika (harga distributor, termasuk PPN). Harga Dunia Material memakai pesanan minimal (tertulis di keterangannya) dan belum tentu termasuk
+Harga toko (643 bahan) dari delapan toko dan pabrik Jawa Barat yang alamat dan harganya terbuka: Metrosteel dan Dunia Material (Bandung), Depo Bangunan gerai Bandung, Mitra
+Hi Steel dan Optima Glass (Bekasi), serta PipaPedia (Kab. Bogor) untuk sambungan PVC Rucika (harga distributor, termasuk PPN). Beton pracetak dari
+NIU Precast (Padalarang) dan Indoprecast (Kab. Bogor), harga pabrik belum termasuk ongkos kirim. Harga Depo Bangunan adalah harga normal, bukan
+harga promo. Harga Dunia Material memakai pesanan minimal (tertulis di keterangannya) dan belum tentu termasuk
 ongkos kirim. Harga per kg semen, perekat, dan besi dihitung dari harga per zak atau per batang. Bahan yang paling sering dipakai tetapi
 belum lengkap ada di `toko_belum_ada.csv` (dibuat ulang setiap build).
 
