@@ -110,16 +110,18 @@ lebih dari 30% diberi warna kuning. Pembanding hanya untuk melihat; harga AHSP, 
   sel kuning boleh diubah; rata-rata dan selisihnya ikut berubah.
 - Survei tersimpan di browser ini saja. **Simpan survei** membuat file .json untuk cadangan; **Buka survei** menambahkan isinya.
 
-Dari 4.537 bahan Bandung TA 2027: 467 punya 3 pembanding atau lebih, 1.001 punya 2, 2.887 punya 1, dan 182 belum punya.
-Perhatikan: 2.875 bahan hanya punya pembanding dari **Bandung TA 2026**. Penerbitnya sama dengan harga utama dan hampir semua harganya
-tidak berubah (2.844 persis sama), jadi untuk bahan itu tetap perlu survei. Yang belum punya kebanyakan reagen laboratorium, bahan kimia
+Dari 4.537 bahan Bandung TA 2027: 471 punya 3 pembanding atau lebih, 1.042 punya 2, 2.846 punya 1, dan 178 belum punya.
+Perhatikan: 2.830 bahan hanya punya pembanding dari **Bandung TA 2026**. Penerbitnya sama dengan harga utama dan hampir semua harganya
+tidak berubah (2.799 persis sama), jadi untuk bahan itu tetap perlu survei. Yang belum punya kebanyakan reagen laboratorium, bahan kimia
 laundry, benih, dan hasil pekerjaan HSPK yang bukan barang.
 
-Harga toko (1.426 bahan) dari empat belas toko dan pabrik Jawa Barat yang alamat dan harganya terbuka: Metrosteel dan Dunia Material (Bandung), Depo Bangunan gerai Bandung, Mitra
+Harga toko (1.484 bahan) dari empat belas toko dan pabrik Jawa Barat yang alamat dan harganya terbuka: Metrosteel dan Dunia Material (Bandung), Depo Bangunan gerai Bandung, Mitra
 Hi Steel dan Optima Glass (Bekasi), serta PipaPedia (Kab. Bogor) untuk pipa dan sambungan PVC, PPR, dan HDPE (termasuk PPN, kecuali pipa HDPE). Beton pracetak dari
 NIU Precast (Padalarang), Indoprecast, dan Pusat Precast (Kab. Bogor), harga pabrik belum termasuk ongkos kirim;
 tanggal Pusat Precast adalah tanggal halamannya terakhir diperbarui (sebagian 2025). Hotmix dari Metrosteel, harga di pabrik belum angkut dan hampar.
 Isi ulang APAR dari CV Indoraya Sembilan (Bekasi) dan parket jati dari Bermutu Indonesia (Cileunyi, Kab. Bandung).
+Harga Depo Bangunan adalah harga normal (bukan promo) gerai Bandung; halaman produknya terbuka dengan gerai Tangerang Selatan,
+jadi pilih dulu gerai Bandung sebelum mencocokkan harga atau stok.
 Beton siap pakai dari Signal Readymix dan Pertha Mix (kantor di Kab. Bogor, harga untuk wilayah Bandung dan Cimahi). Bambu, dolken, dan
 plywood dari Hojaya Kayu (Bandung). Harga Depo Bangunan adalah harga normal, bukan
 harga promo. Harga Dunia Material memakai pesanan minimal (tertulis di keterangannya) dan belum tentu termasuk
